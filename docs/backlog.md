@@ -609,3 +609,61 @@ Verified: manual production Daily execution persisted one registry
 change successfully on the first attempt.
 
 Next scheduled automatic Daily execution remains to be observed.
+
+## Backlog additions – 30 November 2026
+
+### Reduce unnecessary Live workflow executions
+
+**Status: Idea – not investigated or approved for implementation**
+
+Live currently starts a GitHub Actions workflow every five minutes
+during its configured daily window, even when no event needs
+frequent monitoring.
+
+Investigate whether known match schedules and other Live needs
+can reduce unnecessary workflow starts.
+
+Requirements to preserve:
+
+- Monitoring activation 15 minutes before match start.
+- Delayed matches and changed start times.
+- Multiple simultaneous matches.
+- Existing golf monitoring.
+- Reliable discovery and activation of upcoming events.
+
+Measure actual workflow executions and runtime saved, rather
+than only skipping work after a workflow has already started.
+
+No scheduling design or implementation has been selected.
+
+### Investigate missing late goal and assist events – 27 November
+
+**Status: User-reported incident – not independently verified**
+
+The user reports that the score updates to 10–1 and 11–1,
+and the final result, were registered during Friday's match.
+
+However, the corresponding goal-event details identifying
+scorers and assists were missing from the received updates.
+
+MatchID remains to be confirmed.
+
+Future investigation:
+
+- [ ] Identify the match and relevant workflow executions.
+- [ ] Compare received notifications with official match events.
+- [ ] Review snapshots and Git history around the final goals.
+- [ ] Establish whether event details were published after
+      the score or final-result indicator.
+- [ ] Check whether monitoring completion prevented a later
+      retrieval of those details.
+- [ ] Distinguish source availability, acquisition, formatting
+      and notification-delivery failures.
+- [ ] Compare with the 25 October incident without assuming
+      a shared cause.
+- [ ] Define and verify a fix if a defect is established.
+
+Premature monitoring completion is a hypothesis, not a confirmed
+root cause.
+
+No investigation or implementation has started.
