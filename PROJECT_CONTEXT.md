@@ -285,10 +285,15 @@ during this session.
 The user confirmed committing the updated 27 November incident
 section in docs/backlog.md on 3 December.
 
-This replacement PROJECT_CONTEXT.md still requires a repository
-commit and a separate ChatGPT Project-source refresh.
+This replacement PROJECT_CONTEXT.md requires a repository commit.
 
-Do not claim either action is complete without user confirmation.
+The permanent ChatGPT Project Source currently cannot be reliably
+replaced from this Work interface. The current GitHub version must
+therefore be attached or pasted at the start of a new development
+session until a supported update path is available.
+
+Do not claim that Project Sources were refreshed unless their
+current contents have been directly confirmed.
 
 Other repository documents may retain historical status wording.
 Read their current GitHub versions before editing them.
@@ -324,6 +329,10 @@ Preserve the distinction between:
 
 Do not mark the missing-notification incident resolved until
 its cause and any corrective behavior are verified.
+
+The permanent Project Source may remain older than GitHub. At the
+start of each new session, attach or paste the current GitHub
+PROJECT_CONTEXT.md and treat it as authoritative for that session.
 
 Follow one agreed goal, one coherent change and one appropriate
 verification before proceeding.
