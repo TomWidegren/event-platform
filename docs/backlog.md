@@ -638,31 +638,62 @@ No scheduling design or implementation has been selected.
 
 ### Investigate missing late goal and assist events – 27 November
 
-**Status: User-reported incident – not independently verified**
+**Status: Investigated 3 December 2026 – root cause unresolved;
+publishing receipt logging added**
 
-The user reports that the score updates to 10–1 and 11–1,
-and the final result, were registered during Friday's match.
+Match: 1750741, Tyresö Trollbäcken IBK – Salems IF,
+27 November 2026. Final result: 11–1.
 
-However, the corresponding goal-event details identifying
-scorers and assists were missing from the received updates.
+Verified evidence:
 
-MatchID remains to be confirmed.
+- Commit 6653b4e saved the transition from 9–1 to 11–1.
+- Both goals arrived in the same observation with scorer names.
+- The 11–1 goal also included an assist name. The 10–1 goal
+  had no assist recorded in the saved source data.
+- The historical formatter would include both new goals
+  in one notification.
+- Live run #11221, starting at 21:20 Europe/Stockholm,
+  completed successfully and persisted the observation.
+- The supplied app history shows the 9–1 notification followed
+  by the final-result notification; the intermediate goal
+  notification is absent.
+- Commit f444940 subsequently saved match completion.
+  Both goals were already present before that final observation.
 
-Future investigation:
+Premature completion and later enrichment of existing event IDs
+do not explain these two missing goal details.
 
-- [ ] Identify the match and relevant workflow executions.
-- [ ] Compare received notifications with official match events.
-- [ ] Review snapshots and Git history around the final goals.
-- [ ] Establish whether event details were published after
-      the score or final-result indicator.
-- [ ] Check whether monitoring completion prevented a later
-      retrieval of those details.
-- [ ] Distinguish source availability, acquisition, formatting
-      and notification-delivery failures.
+Current logs do not establish which message ntfy accepted or
+why the intermediate notification is absent from the app.
+
+Diagnostic change:
+
+- watcher.send_ntfy now logs payload byte count, HTTP status
+  and the returned ntfy message ID when available.
+- Topic names and message contents are not logged.
+- No additional notifications or retries were introduced.
+
+Verification:
+
+- Focused offline checks passed for receipt parsing,
+  missing receipt data and HTTP errors.
+- Existing golf regression checks passed.
+- All 112 Floorball regression tests passed.
+- Receipt logging during a real publish remains unverified.
+
+Next steps:
+
+- [ ] Inspect receipt logs at the next ordinary notification.
+- [ ] Correlate any recurrence with workflow and app history.
+- [ ] Establish the cause before implementing a delivery fix.
 - [ ] Compare with the 25 October incident without assuming
       a shared cause.
-- [ ] Define and verify a fix if a defect is established.
 
+Separate finding: the formatter only detects new event IDs.
+Later changes to scorer or assist details on an existing ID
+are not announced. This is not the established cause here.
+
+The incident is not resolved.
 Premature monitoring completion is a hypothesis, not a confirmed
 root cause.
 
