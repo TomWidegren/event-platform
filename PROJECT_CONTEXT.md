@@ -1,9 +1,9 @@
 # Event Platform – Project Context
 
-**Last updated:** 11 November 2026
-**Last development checkpoint:** 11 November 2026
+**Last updated:** 3 December 2026
+**Last development checkpoint:** 3 December 2026
 **Last documented published release:** v1.2.0
-**Current focus:** Operational acceptance after iBIS v2 recovery
+**Current focus:** Investigate missing Floorball notifications
 
 ## 1. Purpose and source of truth
 
@@ -12,22 +12,19 @@ maintains persistent state and sends notifications.
 
 GitHub is the authoritative source of truth.
 
-ChatGPT Project files and previous attachments are not
-automatically synchronized with GitHub.
+ChatGPT Project sources and attachments are not automatically
+synchronized with GitHub.
 
-At session start, establish whether an available PROJECT_CONTEXT.md
-is the current GitHub version. If its freshness is uncertain,
-request the current version before determining project status.
+At session start, establish whether this is the current GitHub
+version. Request updated files when freshness is uncertain.
 
-Read docs/ways-of-working.md and relevant repository documentation
-before proposing implementation changes.
+Follow docs/ways-of-working.md. Read relevant repository
+documentation and source files before proposing changes.
+
+Request required files incrementally. Do not request files again
+when their current contents have already been supplied.
 
 ## 2. Current implementation
-
-The last documented published release remains v1.2.0.
-
-Subsequent Floorball development and the November recovery have
-not been included in a confirmed new published release.
 
 Implemented connectors:
 
@@ -40,17 +37,17 @@ Connectors expose fetch_snapshot(watch).
 
 Automatic Floorball monitoring includes:
 
-- Daily match discovery.
-- Persistent match registry.
+- Daily discovery and persistent match registry.
 - Dynamic Live Watch selection.
 - Activation 15 minutes before scheduled start.
-- Multiple simultaneous Watches.
-- Coordinated state and completion persistence.
+- Multiple simultaneous matches.
 - Player-specific notification highlighting.
+- Coordinated final-state and registry-completion persistence.
 
-Core implementation files include:
+Core files include:
 
 - watcher.py
+- notification_formatters.py
 - event_platform_live.py
 - ibis_client.py
 - connectors/ibis_floorball.py
@@ -65,99 +62,53 @@ Persistent files:
 
 Preserve existing state, Watch identities and historical records.
 
-## 3. iBIS incident and recovery
+Subsequent Floorball development has not been included in a
+confirmed new published release. The last documented release
+remains v1.2.0.
 
-### Original failure
+## 3. iBIS v2 acquisition
 
-The old endpoint:
+The November authentication recovery is implemented.
 
-https://api.innebandy.se/StatsAppApi/api/startkit
+ibis_client.py owns temporary authentication sessions and request
+signing. The connector and Discovery share this client.
 
-returned HTTP 503 and prevented Floorball acquisition.
-
-Both external schedules were disabled during the incident.
-
-### Verified v2 authentication
-
-The public statistics client uses:
+Verified flow:
 
 1. GET /v2/api/auth/startkit
 2. POST /v2/api/auth/handshake
-3. Signed requests to /v2/api/public/
+3. Signed GET requests under /v2/api/public/
 
-The handshake returns a session secret, ss, and server time, st.
-The same HTTP session retains the session cookie.
+The session retains its cookie. Requests use Bearer authorization,
+X-Signature, X-Timestamp and X-Nonce.
 
-Requests use:
+Signing uses HMAC-SHA256 with the UTF-8 session secret,
+server-adjusted milliseconds, a fresh UUID nonce and the
+SHA-256 hash of the request body.
 
-- Bearer authorization.
-- X-Signature.
-- X-Timestamp.
-- X-Nonce.
+Supported resources are individual matches and competition
+match lists. Unexpected API roots, unsupported resources,
+redirects and invalid handshake data are rejected.
 
-The signature is HMAC-SHA256 using the UTF-8 session secret.
-The signed message contains, separated by newlines:
+No personal iBIS login or copied browser credentials are required.
 
-- Uppercase HTTP method.
-- URL pathname and query string, if present.
-- Server-adjusted timestamp in milliseconds.
-- Fresh UUID nonce.
-- SHA-256 hexadecimal hash of the request body.
+Real-data acquisition and production workflows were verified
+after recovery on 11 November.
 
-The implemented client currently supports GET requests for matches
-and competition match lists. These requests have an empty body
-and no query string.
+Historical state, received notifications and workflow evidence
+from 27 November also demonstrate active-match processing.
+Complete notification delivery remains unresolved.
 
-No personal iBIS login or copied browser credentials are required
-for the verified flow.
+Do not repeat authentication diagnostics without new evidence.
 
-### Implemented recovery
+## 4. Scheduling and recent operational maintenance
 
-ibis_client.py owns temporary sessions and request signing.
-
-Both the Floorball connector and Discovery now use this client.
-
-Existing snapshot normalization and Discovery filtering were
-preserved.
-
-The client rejects unexpected API roots, unsupported resources,
-redirect responses and invalid handshake data.
-
-No new production scheduler or monitoring architecture was added.
-
-### Verified on 11 November
-
-- Diagnostic match retrieval: HTTP 200 for MatchID 1750719.
-- Competition 45004 retrieval: HTTP 200, 110 matches returned.
-- Expected match found in the competition response.
-- Production connector retrieved match 1750693 with 24 events.
-- Six notification-formatting tests passed.
-- Baseline test passed with temporary state and no notification.
-- Consolidated suite: 112 Floorball tests passed after integration.
-- Golf regression step also completed successfully.
-- Standalone Discovery completed against real data.
-- Production Daily workflow completed through Discovery.
-- Registry contained 31 entries, with zero required changes.
-- Production Live completed manually.
-- Reactivated cron-job.org Live dispatch returned HTTP 204.
-- Corresponding GitHub Actions Live execution succeeded in 30 seconds.
-
-The verified production Live execution processed two golf Watches.
-No Floorball match was eligible during that execution.
-
-Active-match monitoring and notification delivery using the new
-v2 client remain to be verified during a real match.
-
-## 4. Current scheduling
-
-Both cron-job.org jobs have been re-enabled by the user.
-
+External scheduler: cron-job.org.
 Timezone: Europe/Stockholm.
 
 ### Daily
 
 Workflow: .github/workflows/daily.yml
-
 Schedule: 08:00 every day.
 
 Responsibilities:
@@ -166,23 +117,25 @@ Responsibilities:
 - Golf state persistence when required.
 - Floorball Discovery and registry persistence when required.
 
-Manual production execution succeeded after recovery.
-
-The next automatic Daily execution remains to be observed.
-The next expected execution after this checkpoint is
-12 November 2026 at 08:00.
-
-The Chromium installation was changed to:
+Chromium installation uses:
 
 python -m playwright install chromium
 
 The former --with-deps installation stalled while downloading
-Ubuntu font packages. Daily completed after removing that option.
+Ubuntu packages.
+
+A later Daily failure was fixed on 19 November by moving Git
+identity configuration into an unconditional step.
+
+Previously, unchanged golf state could skip identity setup,
+causing Discovery persistence to fail.
+
+Manual production verification persisted one registry change
+successfully on the first attempt.
 
 ### Live
 
 Workflow: .github/workflows/live.yml
-
 Entry point: event_platform_live.py
 
 Schedule: Every five minutes, 06:00–23:55.
@@ -191,181 +144,186 @@ Cron expression:
 
 */5 6-23 * * *
 
-Automatic scheduler dispatch and GitHub Actions execution have
-been verified after reactivation.
+Daily and Live were last confirmed enabled after scheduler
+credential maintenance on 30 November.
 
-## 5. Missed match on 6 November
+The expired fine-grained GitHub token was renewed for 90 days,
+and both cron jobs were updated. The user confirmed successful
+dispatches and subsequent automatic Live execution.
 
-MatchID: 1750719
-Watch ID: floorball-match-1750719
+The exact new token expiration date is not recorded here.
+Check GitHub settings when renewal is needed.
 
-The registry still contained monitoring_status: scheduled.
-No corresponding entry existed in state.json.
+Never record token values in documentation or logs.
 
-Selection has no upper time limit for overdue matches, so this
-match would still be selected after the outage.
+Scheduling was not changed during the 3 December session.
 
-The Live runner rejects a first Floorball observation containing
-match activity or a final result.
+## 5. Current incident: missing goal notification
 
-The user explicitly approved a minimal manual closure:
+MatchID: 1750741
+Match: Tyresö Trollbäcken IBK – Salems IF
+Date: 27 November 2026
+Final result: 11–1
 
-- Only monitoring_status was changed to completed.
-- No final snapshot was added.
-- Existing state was preserved.
-- No historical notifications were sent.
+The supplied app history shows the 9–1 notification followed
+by the final-result notification. The intermediate notification
+containing the 10–1 and 11–1 goals is absent.
 
-This was an exceptional administrative closure of monitoring,
-not successful monitoring or final-snapshot persistence.
+Verified evidence:
 
-Do not recreate a baseline or reactivate this match.
+- Commit 6653b4e saved the transition from 9–1 to 11–1.
+- Both goals arrived in one observation with scorer names.
+- The 11–1 goal included an assist name.
+- The 10–1 goal had no assist recorded in the saved data.
+- The historical formatter would include both new goals
+  in one notification.
+- Live run #11221 started at approximately 21:20 Stockholm
+  time and completed successfully.
+- Commit f444940 subsequently saved the final observation
+  and registry completion.
+- Both goals were already present before that final observation.
 
-## 6. Next operational acceptance
+Premature completion and later enrichment of existing event IDs
+do not explain these missing goal details.
 
-Next match in the inspected registry:
+The inspected Live runner calls send_ntfy before persisting
+the changed observation. Successful execution does not prove
+that a notification reached the phone.
 
-- MatchID: 1703587
-- Tyresö Trollbäcken IBK (A) – Hammarbyhöjden IBK
-- Scheduled start: 14 November 2026, 15:00
-- Monitoring activation: 14:45
-
-All times are Europe/Stockholm.
-
-Verify:
-
-1. Automatic Daily execution after reactivation.
-2. Automatic match selection and pre-match baseline.
-3. Successful v2 acquisition throughout the match.
-4. Match notifications and player highlighting when applicable.
-5. Final-result notification.
-6. Final snapshot and registry completion.
-7. Absence of unexpected duplicate notifications.
-
-Protect working monitoring during the event.
-
-## 7. Other unresolved issues
-
-### Missing late-match notifications
-
-MatchID 1703577, 25 October 2026.
-
-Final result 11–5 and completed status were persisted, but the
-last two goal notifications and final-result notification were
-not received.
+The historical logs contain no publishing receipt that explains
+why the intermediate message is absent.
 
 Root cause remains unresolved.
 
-This incident is separate from the November authentication issue.
+Detailed investigation findings are recorded in docs/backlog.md.
+
+## 6. Diagnostic change and verification – 3 December
+
+watcher.send_ntfy now logs:
+
+- UTF-8 payload byte count before sending.
+- HTTP response status.
+- Returned ntfy message ID when available.
+- A diagnostic message when receipt JSON or its ID is unavailable.
+
+Topic names and message contents are not logged.
+
+The change introduces no additional sends or retries.
+Existing HTTP error handling remains in place.
+Missing receipt metadata does not turn a successful HTTP
+response into a publishing failure.
+
+The user confirmed committing the code change.
+
+Verification:
+
+- Focused offline checks passed for receipt parsing,
+  missing receipt data and HTTP errors.
+- Existing golf regression checks passed.
+- All 112 Floorball regression tests passed.
+- No real notifications were sent by the focused offline checks.
+
+The consolidated regression suite mocks notification sending;
+it does not establish real publishing receipt behavior.
+
+Receipt logging against a real ntfy publish remains unverified.
+
+This is an observability improvement, not a verified fix for
+the missing-notification incident.
+
+## 7. Other unresolved work
+
+### Earlier notification incident
+
+MatchID 1703577, 25 October 2026.
+
+Final state and completion were persisted, but the last two
+goal notifications and final-result notification were reportedly
+not received.
+
+The cause remains unresolved. Do not assume it shares a cause
+with the 27 November incident.
 
 ### Reliability limitations
 
 - One connector failure can fail an entire workflow.
 - Late first-observation recovery is not implemented.
 - Overdue matches have no automatic expiration rule.
+- The formatter detects new event IDs but does not announce
+  later detail changes to an existing event ID.
 - Corrected or deleted events require further evaluation.
 - Notification delivery and Git persistence are not transactional.
 - Exactly-once notification delivery is not guaranteed.
 
-Future changes require evidence and an agreed implementation scope.
+### Missed-match administrative closure
 
-### Scheduler token
+MatchID 1750719, missed on 6 November, was explicitly closed
+by the user by setting monitoring_status to completed.
 
-The GitHub token used by cron-job.org expires on 28 November 2026.
+No final snapshot was added and no historical notification
+was sent. This was an administrative exception, not successful
+monitoring.
 
-Renew it before expiration and update both jobs.
+Do not reactivate this match or recreate its baseline.
 
-Do not store tokens in repository documentation.
+### Deferred maintenance
 
-## 8. Documentation and remaining maintenance
+The backlog includes:
 
-The recovery, scheduling changes and manual match closure have
-been documented in the following repository files.
+- Reduce unnecessary Live workflow starts using event schedules,
+  while preserving golf monitoring and reliable match activation.
+- Inventory redundant historical workflows.
+- Review overlapping tests while preserving useful coverage.
+- Review obsolete manual Watches and unused modules.
+- Reconcile historical design documentation where necessary.
 
-The user confirmed committing updates to:
-
-- PROJECT_CONTEXT.md
-- README.md
-- docs/ARCHITECTURE.md
-- docs/decisions.md
-- docs/ways-of-working.md
-- docs/backlog.md
-
-This revised handover corrects status wording left over from
-the beginning of the documentation update.
-
-Detailed design documents remain available:
-
-- docs/design-floorball.md
-- docs/design-floorball-automation.md
-- docs/design-v1.2.md
-
-Historical design assumptions must be distinguished from current
-implementation. Review those documents when relevant to later work.
-
-### Implemented process updates
-
-- Verify Project-source freshness at session start.
-- Request the current GitHub handover when freshness is uncertain.
-- Request required source files incrementally.
-- Provide complete files for substantial changes.
-- Reuse consolidated regression testing.
-- Refresh ChatGPT Project sources after committing handover updates.
-
-The Project sources were replaced and their contents inspected
+No scheduling optimization or test cleanup was implemented
 during this session.
 
-After subsequent handover edits, refresh the corresponding
-Project source again from the committed GitHub version.
+## 8. Documentation checkpoint
 
-### Cleanup after operational acceptance
+The user confirmed committing the updated 27 November incident
+section in docs/backlog.md on 3 December.
 
-The repository contains numerous historical test workflows.
+This replacement PROJECT_CONTEXT.md still requires a repository
+commit and a separate ChatGPT Project-source refresh.
 
-Planned maintenance includes:
+Do not claim either action is complete without user confirmation.
 
-- Inventory and consolidate redundant workflows.
-- Review overlapping tests while preserving useful coverage.
-- Reuse the consolidated regression workflow.
-- Review obsolete manual Watches.
-- Review unused modules before deletion.
-- Preserve historical state and completed-match records.
-- Agree on release scope and publish only after explicit approval.
+Other repository documents may retain historical status wording.
+Read their current GitHub versions before editing them.
 
-Cleanup must not disrupt the upcoming match acceptance.
+No architecture change, release publication, state reset or
+historical notification replay was performed during this session.
 
-## 9. Session handover
+## 9. Next session
 
-Continue from verified repository documentation.
+Start a completely new conversation within the Event Platform
+project after completing the handover.
 
-Request current files one at a time when direct repository
-access is unavailable.
+Recommended next goal:
 
-Do not repeat successful authentication diagnostics without
-new evidence that justifies repetition.
+Verify publishing receipts during the next ordinary notification,
+then continue investigating any missing-message recurrence.
 
-Provide complete replacement files for substantial changes.
+Use the HTTP status and message ID to correlate workflow evidence
+with received messages.
 
-At session closure, update relevant documentation and confirm
-which changes have been committed.
+Do not send artificial phone notifications or replay historical
+events without explicit agreement.
 
-Refresh ChatGPT Project sources after committing handover updates.
+If no ordinary notification has occurred, record real-publish
+verification as pending.
 
-### Recommended next goal
+Preserve the distinction between:
 
-Confirm automatic Daily execution, then observe the
-14 November match from monitoring activation at 14:45.
+- Data acquisition and persistence.
+- Notification formatting.
+- Server acceptance.
+- Receipt in the phone app.
 
-The authentication recovery is implemented and verified against
-real data. Active-match acceptance remains outstanding.
+Do not mark the missing-notification incident resolved until
+its cause and any corrective behavior are verified.
 
-No new release has been published during this recovery session.
-
-Prefer a completely new project conversation for the next
-development or acceptance phase, using current GitHub context.
-
-## Core principle
-
-One agreed goal.
-One coherent change.
-One appropriate verification.
-Then the next increment.
+Follow one agreed goal, one coherent change and one appropriate
+verification before proceeding.
