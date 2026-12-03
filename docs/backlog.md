@@ -565,14 +565,38 @@ Documentation reconciliation for the November recovery:
 - [x] Updated README.md.
 - [x] Updated docs/ways-of-working.md.
 - [ ] Reconcile relevant design documentation where necessary.
-- [x] Refreshed ChatGPT Project handover sources from committed versions.
+
+### ChatGPT Project-source maintenance limitation
+
+**Status: Open process limitation – identified 3 December 2026**
+
+In the current ChatGPT Work interface, this project’s permanent
+Sources can be read by a project chat but cannot be reliably
+replaced or updated from that chat.
+
+The visible Sources panel is chat-specific. It does not provide
+a confirmed way to replace the existing Project-level
+`PROJECT_CONTEXT.md` source.
+
+Until a supported update path is available:
+
+- GitHub remains the sole authoritative source.
+- At the start of a new development session, attach or paste the
+  current GitHub `PROJECT_CONTEXT.md`.
+- Treat that supplied current version as authoritative over any
+  older Project Source.
+- Request other repository documents incrementally as required.
+
+Investigate a durable Project-source update method later. Do not
+claim that Project Sources were refreshed unless their current
+contents have been directly confirmed.
 
 Required process additions:
 
 - Verify PROJECT_CONTEXT.md freshness at session start.
 - Request the current GitHub file when freshness is uncertain.
-- Refresh the ChatGPT Project source after committing handover
-  updates.
+- Record any unavailability of Project-source maintenance rather
+  than treating the source as synchronized.
 
 Continue using independent new project conversations.
 Do not depend on long, branched or unfinished Work conversations.
@@ -586,7 +610,8 @@ Before changing conversations:
 - Commit the required documentation.
 - Keep the handover concise.
 - Identify the next goal.
-- Refresh the Project sources.
+- Refresh Project Sources only when a supported update path is
+  available and the refreshed contents can be confirmed.
 
 ## Next development priority
 
