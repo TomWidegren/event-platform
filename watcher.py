@@ -36,15 +36,51 @@ def save_state(state):
 
 def send_ntfy(topic: str, title: str, message: str):
     url = f"https://ntfy.sh/{topic}"
+    payload = message.encode("utf-8")
+
+    print(
+        f"ntfy: sending bytes={len(payload)}",
+        flush=True,
+    )
 
     resp = requests.post(
         url,
-        data=message.encode("utf-8"),
+        data=payload,
         headers={"Title": title},
         timeout=30,
     )
 
+    print(
+        f"ntfy: HTTP {resp.status_code}",
+        flush=True,
+    )
     resp.raise_for_status()
+
+    try:
+        receipt = resp.json()
+    except ValueError:
+        print(
+            "ntfy: message_id unavailable (non-JSON response)",
+            flush=True,
+        )
+        return
+
+    message_id = (
+        receipt.get("id")
+        if isinstance(receipt, dict)
+        else None
+    )
+
+    if isinstance(message_id, str) and message_id:
+        print(
+            f"ntfy: message_id={message_id!r}",
+            flush=True,
+        )
+    else:
+        print(
+            "ntfy: message_id unavailable (missing id)",
+            flush=True,
+        )
 
 
 def get_fetcher(connector_name: str):
