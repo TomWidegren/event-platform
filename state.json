@@ -1,14 +1,14 @@
 {
   "lukas-sgf-ranking": {
-    "snapshot": "{\"birth_year\": \"2009\", \"club\": \"Haninge Golfklubb\", \"competitions\": \"7\", \"district\": \"Stockholm\", \"name\": \"Lukas Widegren\", \"points\": \"5,01\", \"position\": \"1144\", \"status\": \"A\"}",
+    "snapshot": "{\"birth_year\": \"2009\", \"club\": \"Haninge Golfklubb\", \"competitions\": \"7\", \"district\": \"Stockholm\", \"name\": \"Lukas Widegren\", \"points\": \"4,97\", \"position\": \"1139\", \"status\": \"A\"}",
     "fields": {
-      "position": "1144",
+      "position": "1139",
       "name": "Lukas Widegren",
       "birth_year": "2009",
       "club": "Haninge Golfklubb",
       "district": "Stockholm",
       "status": "A",
-      "points": "5,01",
+      "points": "4,97",
       "competitions": "7"
     }
   },
