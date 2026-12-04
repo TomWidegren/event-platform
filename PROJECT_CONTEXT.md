@@ -1,7 +1,7 @@
 # Event Platform – Project Context
 
-**Last updated:** 3 December 2026
-**Last development checkpoint:** 3 December 2026
+**Last updated:** 4 December 2026
+**Last development checkpoint:** 4 December 2026
 **Last documented published release:** v1.2.0
 **Current focus:** Investigate missing Floorball notifications
 
@@ -280,12 +280,30 @@ The backlog includes:
 No scheduling optimization or test cleanup was implemented
 during this session.
 
+### Workflow inventory – 4 December
+
+A read-only inventory reviewed all 19 GitHub Actions workflows.
+
+Retain daily.yml, live.yml and test-regression.yml as the
+production and permanent regression workflows. Retain
+floorball-daily-discovery.yml as a read-only real-data diagnostic.
+test-floorball-live-selection.yml is optional.
+
+Fourteen historical, duplicated or superseded workflows are
+candidates for removal. No workflow, scheduler, state or
+production behavior was changed.
+
+Perform cleanup only after the 4 December ordinary-notification
+verification, preserving all Python regression tests and running
+test-regression.yml afterwards.
+
 ## 8. Documentation checkpoint
 
 The user confirmed committing the updated 27 November incident
 section in docs/backlog.md on 3 December.
 
-This replacement PROJECT_CONTEXT.md requires a repository commit.
+This PROJECT_CONTEXT.md was updated and committed on
+4 December 2026.
 
 The permanent ChatGPT Project Source currently cannot be reliably
 replaced from this Work interface. The current GitHub version must
