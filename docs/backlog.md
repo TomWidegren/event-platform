@@ -523,6 +523,46 @@ After operational recovery and acceptance:
 - [ ] Retain useful diagnostics and Python tests.
 - [ ] Remove redundant workflows only after verification.
 
+### Workflow inventory – 4 December 2026
+
+A read-only inventory reviewed all 19 GitHub Actions workflows.
+
+Retain:
+
+- daily.yml: production Daily workflow.
+- live.yml: production Live workflow.
+- test-regression.yml: permanent consolidated regression suite.
+- floorball-daily-discovery.yml: read-only real-data Discovery
+  diagnostic.
+
+Optional:
+
+- test-floorball-live-selection.yml: read-only selection
+  diagnostic; retain only if its manual operational view remains
+  useful.
+
+Removal candidates:
+
+- 14 historical, duplicated or superseded workflows were
+  identified.
+- Individual `test_floorball_*.py` wrappers duplicate
+  test-regression.yml, which already discovers all Floorball
+  Python regression tests.
+- Historical iBIS workflows use the retired StatsAppApi endpoint
+  or duplicate the current shared v2 client.
+- Historical baseline and standalone Discovery workflows duplicate
+  the current automatic Live and Daily architecture.
+
+No workflows were removed during this inventory.
+
+Before removal:
+
+- Verify the exact workflow list in the deletion commit.
+- Preserve all Python regression tests.
+- Run test-regression.yml after the removal.
+- Do not perform the cleanup before the 4 December live-match
+  notification verification.
+
 ### Modules and configuration
 
 - [ ] Identify production and test imports.
