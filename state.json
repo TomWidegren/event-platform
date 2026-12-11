@@ -4736,7 +4736,7 @@
     }
   },
   "floorball-match-1750751": {
-    "snapshot": "{\"away_goals\": 0, \"away_match_team_id\": 3397477, \"away_team\": \"Tyresö Trollbäcken IBK\", \"away_team_id\": 20872, \"competition\": \"Juniorallsvenskan D HJ18\", \"events\": [{\"assist_id\": 0, \"assist_name\": \"\", \"away_goals\": 0, \"event_id\": 10079253, \"home_goals\": 0, \"match_team_id\": 0, \"minute\": 0, \"penalty_name\": \"\", \"period\": 1, \"player_id\": 0, \"player_name\": \"\", \"second\": 0, \"type\": \"Periodstart\", \"type_id\": 8}, {\"assist_id\": 0, \"assist_name\": \"\", \"away_goals\": 0, \"event_id\": 10079254, \"home_goals\": 0, \"match_team_id\": 3397476, \"minute\": 0, \"penalty_name\": \"\", \"period\": 1, \"player_id\": 512604, \"player_name\": \"Alfred Lagerlöf\", \"second\": 0, \"type\": \"Målvakt - In\", \"type_id\": 10}, {\"assist_id\": 0, \"assist_name\": \"\", \"away_goals\": 0, \"event_id\": 10079255, \"home_goals\": 0, \"match_team_id\": 3397477, \"minute\": 0, \"penalty_name\": \"\", \"period\": 1, \"player_id\": 586955, \"player_name\": \"Elias Englund\", \"second\": 0, \"type\": \"Målvakt - In\", \"type_id\": 10}], \"has_final_result\": false, \"home_goals\": 0, \"home_match_team_id\": 3397476, \"home_team\": \"Telge SIBK\", \"home_team_id\": 13290, \"match_datetime\": \"2026-12-11T19:00:00\", \"match_id\": 1750751, \"match_status\": 2}",
+    "snapshot": "{\"away_goals\": 2, \"away_match_team_id\": 3397477, \"away_team\": \"Tyresö Trollbäcken IBK\", \"away_team_id\": 20872, \"competition\": \"Juniorallsvenskan D HJ18\", \"events\": [{\"assist_id\": 0, \"assist_name\": \"\", \"away_goals\": 0, \"event_id\": 10079253, \"home_goals\": 0, \"match_team_id\": 0, \"minute\": 0, \"penalty_name\": \"\", \"period\": 1, \"player_id\": 0, \"player_name\": \"\", \"second\": 0, \"type\": \"Periodstart\", \"type_id\": 8}, {\"assist_id\": 0, \"assist_name\": \"\", \"away_goals\": 0, \"event_id\": 10079254, \"home_goals\": 0, \"match_team_id\": 3397476, \"minute\": 0, \"penalty_name\": \"\", \"period\": 1, \"player_id\": 512604, \"player_name\": \"Alfred Lagerlöf\", \"second\": 0, \"type\": \"Målvakt - In\", \"type_id\": 10}, {\"assist_id\": 0, \"assist_name\": \"\", \"away_goals\": 0, \"event_id\": 10079255, \"home_goals\": 0, \"match_team_id\": 3397477, \"minute\": 0, \"penalty_name\": \"\", \"period\": 1, \"player_id\": 586955, \"player_name\": \"Elias Englund\", \"second\": 0, \"type\": \"Målvakt - In\", \"type_id\": 10}, {\"assist_id\": 585435, \"assist_name\": \"Leo Bergström\", \"away_goals\": 1, \"event_id\": 10079417, \"home_goals\": 0, \"match_team_id\": 3397477, \"minute\": 0, \"penalty_name\": \"\", \"period\": 1, \"player_id\": 585494, \"player_name\": \"Oskar Eriksson\", \"second\": 21, \"type\": \"Mål\", \"type_id\": 1}, {\"assist_id\": 509568, \"assist_name\": \"Melvin Djäken\", \"away_goals\": 2, \"event_id\": 10079429, \"home_goals\": 0, \"match_team_id\": 3397477, \"minute\": 0, \"penalty_name\": \"\", \"period\": 1, \"player_id\": 585435, \"player_name\": \"Leo Bergström\", \"second\": 58, \"type\": \"Mål\", \"type_id\": 1}, {\"assist_id\": 522291, \"assist_name\": \"Karim Dakhallah\", \"away_goals\": 2, \"event_id\": 10079443, \"home_goals\": 1, \"match_team_id\": 3397476, \"minute\": 5, \"penalty_name\": \"\", \"period\": 1, \"player_id\": 46583, \"player_name\": \"Tobias Ahtela Anglered\", \"second\": 23, \"type\": \"Mål\", \"type_id\": 1}], \"has_final_result\": false, \"home_goals\": 1, \"home_match_team_id\": 3397476, \"home_team\": \"Telge SIBK\", \"home_team_id\": 13290, \"match_datetime\": \"2026-12-11T19:00:00\", \"match_id\": 1750751, \"match_status\": 2}",
     "fields": {
       "match_id": 1750751,
       "competition": "Juniorallsvenskan D HJ18",
@@ -4749,8 +4749,8 @@
       "match_datetime": "2026-12-11T19:00:00",
       "match_status": 2,
       "has_final_result": false,
-      "home_goals": 0,
-      "away_goals": 0,
+      "home_goals": 1,
+      "away_goals": 2,
       "events": [
         {
           "event_id": 10079253,
@@ -4798,6 +4798,54 @@
           "player_name": "Elias Englund",
           "assist_id": 0,
           "assist_name": "",
+          "penalty_name": ""
+        },
+        {
+          "event_id": 10079417,
+          "type": "Mål",
+          "type_id": 1,
+          "match_team_id": 3397477,
+          "period": 1,
+          "minute": 0,
+          "second": 21,
+          "home_goals": 0,
+          "away_goals": 1,
+          "player_id": 585494,
+          "player_name": "Oskar Eriksson",
+          "assist_id": 585435,
+          "assist_name": "Leo Bergström",
+          "penalty_name": ""
+        },
+        {
+          "event_id": 10079429,
+          "type": "Mål",
+          "type_id": 1,
+          "match_team_id": 3397477,
+          "period": 1,
+          "minute": 0,
+          "second": 58,
+          "home_goals": 0,
+          "away_goals": 2,
+          "player_id": 585435,
+          "player_name": "Leo Bergström",
+          "assist_id": 509568,
+          "assist_name": "Melvin Djäken",
+          "penalty_name": ""
+        },
+        {
+          "event_id": 10079443,
+          "type": "Mål",
+          "type_id": 1,
+          "match_team_id": 3397476,
+          "period": 1,
+          "minute": 5,
+          "second": 23,
+          "home_goals": 1,
+          "away_goals": 2,
+          "player_id": 46583,
+          "player_name": "Tobias Ahtela Anglered",
+          "assist_id": 522291,
+          "assist_name": "Karim Dakhallah",
           "penalty_name": ""
         }
       ]
