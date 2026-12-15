@@ -5,10 +5,12 @@ GitHub is the authoritative source of truth.
 Backlog items are not commitments to a particular release
 unless explicitly agreed.
 
-**Last updated:** 11 November 2026
+**Last updated:** 15 December 2026
 **Last documented published release:** v1.2.0
-**Operational status:** Daily and Live schedules re-enabled
-**Current focus:** Operational acceptance after iBIS v2 recovery
+**Operational status:** Operational monitoring continues; ntfy
+delivery visibility is under investigation
+**Current focus:** Verify end-to-end notification visibility after
+ntfy server acceptance
 
 ## 1. Immediate priorities
 
@@ -701,13 +703,16 @@ than only skipping work after a workflow has already started.
 
 No scheduling design or implementation has been selected.
 
-### Investigate missing late goal and assist events – 27 November
+### Investigate missing late goal and assist events
 
-**Status: Investigated 3 December 2026 – root cause unresolved;
-publishing receipt logging added**
+**Status: Investigated 15 December 2026 – Event Platform
+publishing verified for one recurrence; end-to-end delivery remains
+unverified**
 
-Match: 1750741, Tyresö Trollbäcken IBK – Salems IF,
-27 November 2026. Final result: 11–1.
+#### Incident 1 — 27 November 2026
+
+Match: 1750741, Tyresö Trollbäcken IBK – Salems IF.
+Final result: 11–1.
 
 Verified evidence:
 
@@ -715,8 +720,8 @@ Verified evidence:
 - Both goals arrived in the same observation with scorer names.
 - The 11–1 goal also included an assist name. The 10–1 goal
   had no assist recorded in the saved source data.
-- The historical formatter would include both new goals
-  in one notification.
+- The historical formatter would include both new goals in one
+  notification.
 - Live run #11221, starting at 21:20 Europe/Stockholm,
   completed successfully and persisted the observation.
 - The supplied app history shows the 9–1 notification followed
@@ -725,41 +730,76 @@ Verified evidence:
 - Commit f444940 subsequently saved match completion.
   Both goals were already present before that final observation.
 
-Premature completion and later enrichment of existing event IDs
-do not explain these two missing goal details.
+#### Incident 2 — 4 December 2026
 
-Current logs do not establish which message ntfy accepted or
-why the intermediate notification is absent from the app.
+Match: 1750747, Tyresö Trollbäcken IBK – IFK Haninge.
 
-Diagnostic change:
+The opponent's 4–1 goal at P1 15:27 was absent from the supplied
+ntfy app history.
 
-- watcher.send_ntfy now logs payload byte count, HTTP status
-  and the returned ntfy message ID when available.
+Verified evidence:
+
+- State commit 6c29ece represented score 4–0.
+- Commit efdfc36 saved the next observation with event 10045012:
+  opponent goal at P1 15:27, score 4–1.
+- Live run #12383 ran from 20:10:36 to 20:11:14
+  Europe/Stockholm and created commit efdfc36.
+- The run logged `ntfy: sending bytes=115`, `ntfy: HTTP 200`
+  and a returned ntfy message ID.
+- The formatter's expected notification for this transition is
+  exactly 115 UTF-8 bytes and contains the 4–1 goal.
+- State persistence completed successfully after the ntfy request.
+
+#### Current conclusion
+
+For the 4 December incident, Event Platform:
+
+- selected the match;
+- retrieved the new event;
+- formatted the correct 4–1 notification;
+- received ntfy server acceptance; and
+- persisted the resulting state.
+
+The remaining uncertainty is after ntfy server acceptance:
+server-side retention or delivery, the mobile client, or its
+history display.
+
+The two incidents may share a cause, but that is not established.
+
+#### Diagnostic and verification status
+
+Implemented diagnostic:
+
+- watcher.send_ntfy logs payload byte count, HTTP status and the
+  returned ntfy message ID when available.
 - Topic names and message contents are not logged.
 - No additional notifications or retries were introduced.
 
-Verification:
+Verified:
 
-- Focused offline checks passed for receipt parsing,
-  missing receipt data and HTTP errors.
+- Focused offline checks passed for receipt parsing, missing
+  receipt data and HTTP errors.
 - Existing golf regression checks passed.
 - All 112 Floorball regression tests passed.
-- Receipt logging during a real publish remains unverified.
+- Receipt logging was verified during a real Floorball publish on
+  4 December.
 
-Next steps:
+#### Next steps
 
-- [ ] Inspect receipt logs at the next ordinary notification.
-- [ ] Correlate any recurrence with workflow and app history.
-- [ ] Establish the cause before implementing a delivery fix.
-- [ ] Compare with the 25 October incident without assuming
+- [ ] Determine whether ntfy provides authoritative server-side
+      message or delivery evidence that can be correlated with a
+      returned message ID.
+- [ ] For every future reported missing notification, retain the
+      Actions run URL, state transition, payload byte count, HTTP
+      status and ntfy message ID.
+- [ ] Compare future evidence with both incidents before assuming
       a shared cause.
+- [ ] Decide whether a product change is justified only after the
+      end-to-end failure point is established.
 
 Separate finding: the formatter only detects new event IDs.
-Later changes to scorer or assist details on an existing ID
-are not announced. This is not the established cause here.
+Later changes to scorer or assist details on an existing ID are
+not announced. This is not the established cause of either
+incident.
 
-The incident is not resolved.
-Premature monitoring completion is a hypothesis, not a confirmed
-root cause.
-
-No investigation or implementation has started.
+No delivery-related production change has been implemented.
