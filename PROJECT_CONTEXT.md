@@ -1,9 +1,10 @@
 # Event Platform – Project Context
 
-**Last updated:** 4 December 2026
-**Last development checkpoint:** 4 December 2026
+**Last updated:** 15 December 2026
+**Last development checkpoint:** 15 December 2026
 **Last documented published release:** v1.2.0
-**Current focus:** Investigate missing Floorball notifications
+**Current focus:** Investigate ntfy message visibility after server
+acceptance
 
 ## 1. Purpose and source of truth
 
@@ -158,44 +159,11 @@ Never record token values in documentation or logs.
 
 Scheduling was not changed during the 3 December session.
 
-## 5. Current incident: missing goal notification
-
-MatchID: 1750741
-Match: Tyresö Trollbäcken IBK – Salems IF
-Date: 27 November 2026
-Final result: 11–1
-
-The supplied app history shows the 9–1 notification followed
-by the final-result notification. The intermediate notification
-containing the 10–1 and 11–1 goals is absent.
-
-Verified evidence:
-
-- Commit 6653b4e saved the transition from 9–1 to 11–1.
-- Both goals arrived in one observation with scorer names.
-- The 11–1 goal included an assist name.
-- The 10–1 goal had no assist recorded in the saved data.
-- The historical formatter would include both new goals
-  in one notification.
-- Live run #11221 started at approximately 21:20 Stockholm
-  time and completed successfully.
-- Commit f444940 subsequently saved the final observation
-  and registry completion.
-- Both goals were already present before that final observation.
-
-Premature completion and later enrichment of existing event IDs
-do not explain these missing goal details.
-
-The inspected Live runner calls send_ntfy before persisting
-the changed observation. Successful execution does not prove
-that a notification reached the phone.
-
-The historical logs contain no publishing receipt that explains
-why the intermediate message is absent.
-
-Root cause remains unresolved.
-
-Detailed investigation findings are recorded in docs/backlog.md.
+**Last updated:** 15 December 2026
+**Last development checkpoint:** 15 December 2026
+**Last documented published release:** v1.2.0
+**Current focus:** Investigate ntfy message visibility after server
+acceptance
 
 ## 6. Diagnostic change and verification – 3 December
 
@@ -221,15 +189,14 @@ Verification:
   missing receipt data and HTTP errors.
 - Existing golf regression checks passed.
 - All 112 Floorball regression tests passed.
-- No real notifications were sent by the focused offline checks.
+- Receipt logging was verified during a real Floorball publish on
+  4 December, Live run #12383.
 
-The consolidated regression suite mocks notification sending;
-it does not establish real publishing receipt behavior.
+The real receipt proves ntfy server acceptance, not end-to-end
+delivery or visibility in the phone app.
 
-Receipt logging against a real ntfy publish remains unverified.
-
-This is an observability improvement, not a verified fix for
-the missing-notification incident.
+This is an observability improvement, not a verified fix for the
+missing-notification incidents.
 
 ## 7. Other unresolved work
 
@@ -293,17 +260,19 @@ Fourteen historical, duplicated or superseded workflows are
 candidates for removal. No workflow, scheduler, state or
 production behavior was changed.
 
-Perform cleanup only after the 4 December ordinary-notification
-verification, preserving all Python regression tests and running
-test-regression.yml afterwards.
+The ordinary 4 December notification has now been investigated.
+No workflow, scheduler, state or production behavior was changed.
+
+Any workflow cleanup remains a separate task. Preserve all Python
+regression tests and run test-regression.yml after a future cleanup.
 
 ## 8. Documentation checkpoint
 
-The user confirmed committing the updated 27 November incident
-section in docs/backlog.md on 3 December.
+docs/backlog.md was updated on 15 December 2026 with the
+27 November and 4 December notification evidence.
 
-This PROJECT_CONTEXT.md was updated and committed on
-4 December 2026.
+This PROJECT_CONTEXT.md records the concise handover from that
+investigation.
 
 The permanent ChatGPT Project Source currently cannot be reliably
 replaced from this Work interface. The current GitHub version must
@@ -313,44 +282,33 @@ session until a supported update path is available.
 Do not claim that Project Sources were refreshed unless their
 current contents have been directly confirmed.
 
-Other repository documents may retain historical status wording.
-Read their current GitHub versions before editing them.
-
 No architecture change, release publication, state reset or
 historical notification replay was performed during this session.
 
 ## 9. Next session
 
-Start a completely new conversation within the Event Platform
-project after completing the handover.
-
 Recommended next goal:
 
-Verify publishing receipts during the next ordinary notification,
-then continue investigating any missing-message recurrence.
+Determine whether ntfy offers authoritative server-side message or
+delivery evidence that can be correlated with a returned message ID.
 
-Use the HTTP status and message ID to correlate workflow evidence
-with received messages.
+For any future reported missing notification, retain:
+
+- the GitHub Actions run URL;
+- the relevant state transition;
+- the expected payload byte count;
+- the ntfy HTTP status; and
+- the ntfy message ID.
 
 Do not send artificial phone notifications or replay historical
 events without explicit agreement.
-
-If no ordinary notification has occurred, record real-publish
-verification as pending.
 
 Preserve the distinction between:
 
 - Data acquisition and persistence.
 - Notification formatting.
-- Server acceptance.
-- Receipt in the phone app.
+- ntfy server acceptance.
+- Delivery and visibility in the phone app.
 
-Do not mark the missing-notification incident resolved until
-its cause and any corrective behavior are verified.
-
-The permanent Project Source may remain older than GitHub. At the
-start of each new session, attach or paste the current GitHub
-PROJECT_CONTEXT.md and treat it as authoritative for that session.
-
-Follow one agreed goal, one coherent change and one appropriate
-verification before proceeding.
+Do not mark either missing-notification incident resolved until the
+remaining delivery failure point is established.
