@@ -5670,5 +5670,24 @@
         }
       ]
     }
+  },
+  "floorball-match-1703604": {
+    "snapshot": "{\"away_goals\": null, \"away_match_team_id\": 3303182, \"away_team\": \"IBK Bandhagen\", \"away_team_id\": 24449, \"competition\": \"Herrar Division 3 Södra\", \"events\": [], \"has_final_result\": false, \"home_goals\": null, \"home_match_team_id\": 3303183, \"home_team\": \"Tyresö Trollbäcken IBK (A)\", \"home_team_id\": 4194, \"match_datetime\": \"2026-12-20T14:45:00\", \"match_id\": 1703604, \"match_status\": 1}",
+    "fields": {
+      "match_id": 1703604,
+      "competition": "Herrar Division 3 Södra",
+      "home_team": "Tyresö Trollbäcken IBK (A)",
+      "away_team": "IBK Bandhagen",
+      "home_team_id": 4194,
+      "away_team_id": 24449,
+      "home_match_team_id": 3303183,
+      "away_match_team_id": 3303182,
+      "match_datetime": "2026-12-20T14:45:00",
+      "match_status": 1,
+      "has_final_result": false,
+      "home_goals": null,
+      "away_goals": null,
+      "events": []
+    }
   }
 }
