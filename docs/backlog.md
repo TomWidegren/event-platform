@@ -2,359 +2,177 @@
 
 GitHub is the authoritative source of truth.
 
-Backlog items are not commitments to a particular release
-unless explicitly agreed.
+Backlog items are not commitments to a particular release unless
+explicitly agreed.
 
-**Last updated:** 15 December 2026
-**Last documented published release:** v1.2.0
-**Operational status:** Operational monitoring continues; ntfy
-delivery visibility is under investigation
-**Current focus:** Verify end-to-end notification visibility after
-ntfy server acceptance
+**Last updated:** 22 December 2026  
+**Last documented published release:** v1.2.0  
+**Operational status:** Monitoring remains enabled. Notification
+visibility after ntfy server acceptance is under investigation.  
+**Current focus:** Resolve documentation reconciliation, then
+establish the remaining ntfy delivery failure point.
 
-## 1. Immediate priorities
+## 1. P0 – Notification visibility after ntfy server acceptance
 
-### P0 – Restore iBIS data acquisition
+**Status: Open. Event Platform publishing is verified for one
+recurrence; end-to-end visibility remains unverified.**
 
-**Status: Implemented and verified against real data**
+### Incident – 25 October 2026
 
-The old StatsAppApi startkit endpoint returned HTTP 503.
-
-The replacement public-client flow uses:
-
-1. GET /v2/api/auth/startkit
-2. POST /v2/api/auth/handshake
-3. Signed requests to /v2/api/public/
-
-The handshake establishes a session cookie and returns:
-
-- ss: session signing secret.
-- st: server timestamp.
-
-Requests include Bearer authorization and:
-
-- X-Signature.
-- X-Timestamp.
-- X-Nonce.
-
-The signing implementation was established by inspecting the
-public statistics client's JavaScript.
-
-The signature uses HMAC-SHA256 with the UTF-8 session secret.
-The canonical request includes method, path and optional query,
-timestamp, UUID nonce and SHA-256 hash of the request body.
-
-Implemented:
-
-- [x] Shared ibis_client.py.
-- [x] Connector integration.
-- [x] Discovery integration.
-- [x] API-root and handshake validation.
-- [x] Read-only resource validation.
-- [x] Redirect rejection.
-- [x] Seven isolated client tests.
-- [x] Existing Discovery tests adapted.
-
-Verified on 11 November:
-
-- [x] Match 1750719 retrieved from GitHub Actions: HTTP 200.
-- [x] Competition 45004 retrieved: HTTP 200, 110 matches.
-- [x] Expected match found in competition response.
-- [x] Production connector retrieved match 1750693 and 24 events.
-- [x] Six notification-formatting tests passed.
-- [x] Baseline test passed without sending a notification.
-- [x] 112 Floorball regression tests passed after integration.
-- [x] Golf regression step passed.
-- [x] Standalone Discovery succeeded against real data.
-- [x] Production Daily completed through Discovery.
-- [x] Manual production Live execution succeeded.
-
-Personal iBIS credentials and copied browser sessions were not
-required for the verified implementation.
-
-Remaining:
-
-- [ ] Verify acquisition throughout an active match.
-- [ ] Verify notification delivery during that match.
-- [ ] Verify final-result handling with the new client.
-
-The authentication blocker is resolved. Full active-match
-acceptance after recovery remains outstanding.
-
-### P0 – Restore operational scheduling
-
-**Status: Both schedules re-enabled; Live automatic execution verified**
-
-Daily:
-
-- Schedule: 08:00 Europe/Stockholm.
-- Manual production execution passed.
-- User confirmed external job re-enabled.
-- [ ] Observe the next scheduled automatic Daily execution.
-
-Live:
-
-- Schedule: Every five minutes, 06:00–23:55.
-- Timezone: Europe/Stockholm.
-- Cron expression: */5 6-23 * * *
-- External dispatch returned HTTP 204.
-- Corresponding GitHub Actions execution succeeded in 30 seconds.
-
-The verified automatic Live execution processed two unchanged
-golf Watches and required no persistence.
-
-No Floorball match was eligible during that execution.
-
-Daily installation issue:
-
-- --with-deps stalled while downloading Ubuntu font packages.
-- Daily now installs Chromium without --with-deps.
-- The subsequent production Daily execution succeeded.
-
-Do not treat a successful scheduler dispatch alone as successful
-monitoring. Verify the corresponding GitHub Actions result.
-
-### P0 – Investigate missing late-match notifications
-
-**Status: Open incident – 25 October 2026**
-
-Match:
-
-Tyresö Trollbäcken IBK (A) – Älta IF A
-
-MatchID: 1703577
+MatchID: 1703577  
+Match: Tyresö Trollbäcken IBK (A) – Älta IF A  
+Final result: 11–5
 
 Observed:
 
 - Notifications worked earlier in the match.
-- Last received notification referred to 10–4.
-- Final two goals and final-result notification were not received.
-- Final result 11–5 was persisted.
-- has_final_result: true.
-- match_status: 4.
-- Registry monitoring_status: completed.
+- The last received notification referred to 10–4.
+- The final two goals and final-result notification were reportedly
+  not received.
+- Final state was persisted.
+- has_final_result was true.
+- match_status was 4.
+- Registry monitoring_status was completed.
+
+The relevant Live logs, final-state transition and available ntfy
+evidence have not yet been correlated.
+
+### Incident – 27 November 2026
+
+MatchID: 1750741  
+Match: Tyresö Trollbäcken IBK – Salems IF  
+Final result: 11–1
+
+Verified evidence:
+
+- Commit 6653b4e saved the transition from 9–1 to 11–1.
+- Both goals arrived in one observation with scorer names.
+- The 11–1 goal included an assist name.
+- The 10–1 goal had no assist recorded in the saved source data.
+- The historical formatter would include both new goals in one
+  notification.
+- Live run #11221, starting at approximately 21:20
+  Europe/Stockholm, completed successfully and persisted the
+  observation.
+- The supplied app history shows the 9–1 notification followed by
+  the final-result notification; the intermediate notification is
+  absent.
+- Commit f444940 subsequently saved match completion.
+- Both goals were already present before that final observation.
+
+### Incident – 4 December 2026
+
+MatchID: 1750747  
+Match: Tyresö Trollbäcken IBK – IFK Haninge
+
+The opponent's 4–1 goal at P1 15:27 was absent from the supplied
+ntfy app history.
+
+Verified evidence:
+
+- State commit 6c29ece represented score 4–0.
+- Commit efdfc36 saved event 10045012: opponent goal at P1 15:27,
+  score 4–1.
+- Live run #12383 ran from 20:10:36 to 20:11:14
+  Europe/Stockholm and created commit efdfc36.
+- The run logged `ntfy: sending bytes=115`, `ntfy: HTTP 200` and a
+  returned ntfy message ID.
+- The formatter's expected 4–1 notification is exactly 115 UTF-8
+  bytes and contains the missing goal.
+- State persistence completed successfully after the ntfy request.
+
+### Current conclusion
+
+For the 4 December incident, Event Platform:
+
+- selected the match;
+- retrieved the new event;
+- formatted the correct notification;
+- received ntfy server acceptance; and
+- persisted the resulting state.
+
+The remaining uncertainty is after ntfy server acceptance:
+server-side retention or delivery, the mobile client, or its
+history display.
+
+The three incidents may share a cause, but this is not established.
+
+### Next steps
+
+- [ ] Determine whether ntfy provides authoritative server-side
+      message or delivery evidence that can be correlated with a
+      returned message ID.
+- [ ] For every future reported missing notification, retain the
+      GitHub Actions run URL, state transition, payload byte count,
+      HTTP status and ntfy message ID.
+- [ ] Correlate the 25 October incident with its Live logs and
+      state transition.
+- [ ] Compare future evidence with all three incidents before
+      assuming a shared cause.
+- [ ] Decide whether a product change is justified only after the
+      end-to-end failure point is established.
+
+No artificial phone notifications or historical-event replays may
+be sent without explicit agreement.
+
+## 2. P1 – Complete operational Floorball acceptance
+
+**Status: Partially verified.**
+
+The iBIS v2 client, Discovery, dynamic match selection, state
+persistence and real match processing have all been observed.
+Complete end-to-end notification visibility remains unresolved.
+
+Acceptance evidence to retain or establish:
+
+- [ ] Observe a scheduled Daily execution and its corresponding
+      GitHub Actions result.
+- [ ] Confirm automatic Floorball activation before an ordinary
+      future match.
+- [ ] Confirm pre-match baseline behavior.
+- [ ] Compare live observations with official match events.
+- [ ] Confirm final snapshot and completed registry status.
+- [ ] Confirm that notifications are neither missing nor duplicated.
+- [ ] Observe qualifying highlighted-player goal, assist and
+      penalty events when they occur.
+- [ ] Further verify empty-net goal formatting.
 
-Root cause remains unknown.
+Avoid nonessential production changes during an active match.
 
-Investigation:
+## 3. P1 – Reliability and recovery
 
-- [ ] Review Live logs around match completion.
-- [ ] Review Git history for the final state update.
-- [ ] Inspect notification generation and delivery.
-- [ ] Inspect match-selection behavior.
-- [ ] Review available ntfy evidence.
-- [ ] Identify the root cause.
-- [ ] Add regression coverage if a defect is confirmed.
+### Notification delivery and persistence coordination
 
-This incident is separate from the November authentication failure.
+**Status: Known limitation.**
 
-### P1 – Complete automatic Floorball acceptance
+Notifications are sent before Git persistence.
 
-**Status: Partially verified**
+Delivery can succeed while persistence fails, resulting in a
+duplicate notification on a subsequent execution. Exactly-once
+delivery is not guaranteed.
 
-Next match in the inspected registry:
+Potential future improvements:
 
-- MatchID: 1703587.
-- Tyresö Trollbäcken IBK (A) – Hammarbyhöjden IBK.
-- Start: 14 November 2026, 15:00.
-- Monitoring activation: 14:45.
-- Timezone: Europe/Stockholm.
+- [ ] Persistent notification identifiers.
+- [ ] Delivery coordination.
+- [ ] Outbox or equivalent design.
+- [ ] Explicit retry and duplicate-handling policy.
 
-Acceptance checks:
-
-- [ ] Confirm automatic activation.
-- [ ] Confirm pre-match baseline.
-- [ ] Observe successful acquisition during play.
-- [ ] Compare notifications with official match events.
-- [ ] Verify player highlighting when applicable.
-- [ ] Verify final-result notification.
-- [ ] Verify final snapshot and completed registry status.
-- [ ] Check for duplicate notifications.
-
-Avoid nonessential production changes during acceptance.
-
-## 2. Match validation and recovery record
-
-### 15 and 17 October – Manual monitoring
-
-MatchIDs: 1750693 and 1703572.
-
-Previously verified:
-
-- Match acquisition.
-- Goals, assists and penalties.
-- Period events.
-- Final results.
-- Notifications.
-- State persistence.
-
-Empty-net goals use MatchEventTypeID 12.
-
-### 23 October – Automatic JAS monitoring
-
-MatchID: 1750707.
-
-Verified:
-
-- Automatic monitoring worked.
-- Notifications were received.
-- Lukas-specific assist highlighting with a star worked.
-- Registry completion was subsequently confirmed.
-
-Remaining:
-
-- [ ] Independently review complete notification history.
-- [ ] Independently review final snapshot.
-- [ ] Confirm exact activation timing.
-- [ ] Assess duplicate notifications.
-
-### 25 October – Automatic men's monitoring
-
-MatchID: 1703577.
-
-Verified:
-
-- Monitoring and earlier notifications worked.
-- Final state 11–5 persisted.
-- Registry became completed.
-
-Remaining:
-
-- [ ] Resolve missing late-match notifications.
-- [ ] Verify the complete notification lifecycle.
-
-### 28 October
-
-MatchID: 1703581.
-
-User reported successful monitoring.
-Registry completion was confirmed.
-
-- [ ] Independently verify final snapshot and notification history.
-
-### 30 October
-
-MatchID: 1750712.
-
-Registry completion was confirmed.
-
-- [ ] Independently verify complete notification history.
-
-### 6 November – Missed match
-
-MatchID: 1750719.
-
-Monitoring failed during the authentication outage.
-
-On 11 November:
-
-- Registry still recorded scheduled.
-- No floorball-match-1750719 entry existed in state.json.
-- Existing selection rules would still select this overdue match.
-- Live would reject its late first observation.
-
-The user approved minimal administrative closure:
-
-- [x] monitoring_status manually changed to completed.
-- [x] No historical notifications sent.
-- [x] No final snapshot added.
-- [x] Existing state preserved.
-
-This is an explicit exception, not successful match monitoring.
-Do not recreate a baseline or reactivate this match.
-
-## 3. Implemented platform capabilities
-
-### Golf monitoring
-
-Connectors:
-
-- golfbox_leaderboard
-- sgf_ranking
-- tournytt_api
-
-Previously verified:
-
-- Live scoring and position changes.
-- Multi-round competitions and round transitions.
-- Final results.
-- Daily ranking monitoring.
-- State persistence and notifications.
-
-Golf regression passed during the November recovery.
-
-### Automatic Discovery
-
-Implemented:
-
-- Configured teams and competitions.
-- Competition match-list retrieval.
-- Team and date filtering.
-- Registry creation and schedule updates.
-- Preservation of completed and unrelated matches.
-- Git persistence.
-
-Recovery verification returned 31 total registry entries and
-zero changes.
-
-This does not mean 31 new or upcoming matches were discovered.
-The registry includes preserved historical entries.
-
-No real registry write was needed during the recovery verification.
-
-### Automatic Live monitoring
-
-Implemented:
-
-- Dynamic Watch selection.
-- Multiple eligible matches.
-- Activation 15 minutes before start.
-- Stable Watch IDs.
-- Preservation of configured golf Watches.
-- Automatic completion.
-- Coordinated Git persistence.
-
-### Git persistence
-
-Implemented and regression-tested:
-
-- Explicit registry ownership.
-- Preservation of unrelated state.
-- Push retries.
-- Optimistic same-Watch conflict checks.
-- Coordinated final-snapshot and completion commits.
-
-Real-world final-state persistence was confirmed on 25 October.
-
-### Consolidated regression testing
-
-Permanent workflow:
-
-.github/workflows/test-regression.yml
-
-Latest confirmed Floorball result:
-
-112 tests passed on 11 November 2026 after v2 integration.
-
-The separate golf regression step also passed.
-
-New tests should normally join this suite.
-Do not create a workflow for every individual test.
-
-## 4. Reliability improvements
+Do not design or implement this until the current ntfy visibility
+investigation establishes the actual failure point.
 
 ### External API failure isolation
 
-**Status: Not implemented**
+**Status: Not implemented.**
 
 Evaluate:
 
-- Bounded retries and backoff.
-- Failure classification.
-- Clearer diagnostics.
-- Preservation of last valid state.
-- Alerts for repeated failures.
-- Isolation of unrelated Watches and connectors.
+- [ ] Bounded retries and backoff.
+- [ ] Failure classification.
+- [ ] Clearer diagnostics.
+- [ ] Preservation of last valid state.
+- [ ] Alerts for repeated failures.
+- [ ] Isolation of unrelated Watches and connectors.
 
 Retries are not a solution to persistent authorization failures.
 
@@ -363,60 +181,50 @@ requires an explicit design decision.
 
 ### Late first-observation recovery
 
-**Status: Not implemented**
+**Status: Not implemented.**
 
 The runner rejects a first Floorball observation containing
 activity or a final result.
 
 Evaluate:
 
-- Safe recovery baselines.
-- Historical-event handling.
-- Explicit notification behavior.
-- Reconciliation after outages.
+- [ ] Safe recovery baselines.
+- [ ] Historical-event handling.
+- [ ] Explicit notification behavior.
+- [ ] Reconciliation after outages.
 
 The manual closure of match 1750719 is not a general recovery
 implementation.
 
 ### Overdue match expiration
 
-**Status: Not implemented**
+**Status: Not implemented.**
 
-Selection has no upper time limit after activation.
+An overdue match remains eligible until completed, cancelled or
+postponed.
 
-An overdue match remains eligible until completed, cancelled
-or postponed.
+- [ ] Design recovery and expiration rules before changing
+      selection.
 
-Design recovery and expiration rules before changing selection.
 Do not silently discard delayed matches or historical state.
-
-### Notification delivery and persistence
-
-**Status: Known limitation**
-
-Notifications are sent before Git persistence.
-
-Delivery can succeed while persistence fails, resulting in
-duplicate notifications on a subsequent execution.
-
-Exactly-once delivery is not guaranteed.
-
-Potential improvements:
-
-- Persistent notification identifiers.
-- Delivery coordination.
-- Outbox or equivalent mechanism.
 
 ### Corrected and deleted events
 
-**Status: Not implemented**
+**Status: Not implemented.**
 
-Evaluate corrected event details, deleted events, corrected
-scores and source revisions.
+The formatter detects previously unseen event IDs. Later changes to
+scorer or assist details on an existing ID are not announced.
+
+- [ ] Evaluate corrected event details.
+- [ ] Evaluate deleted events and corrected scores.
+- [ ] Evaluate source revisions and notification implications.
+
+This limitation is not the established cause of the documented
+missing-notification incidents.
 
 ### Concurrent monitoring
 
-**Status: Partially addressed**
+**Status: Partially addressed.**
 
 Implemented:
 
@@ -428,7 +236,7 @@ Implemented:
 Remaining:
 
 - [ ] Verify realistic overlapping executions.
-- [ ] Improve diagnostics and recovery behavior.
+- [ ] Improve conflict diagnostics and recovery behavior.
 
 ### iBIS source model
 
@@ -436,98 +244,45 @@ Remaining:
 - [ ] Verify provisional cancellation and abandonment fields.
 - [ ] Document the complete relevant event-type model.
 
-## 5. Authentication and scheduling maintenance
+## 4. P2 – Operations, maintenance and release
 
-### GitHub scheduler token
+### Scheduler credentials and operations
 
-Renewed and verified on 29 October 2026.
+The GitHub scheduler token was renewed and both cron-job.org jobs
+were updated on 30 November 2026.
 
-Both cron-job.org jobs use Bearer authorization.
-
-Token expiration: 28 November 2026.
-
-- [ ] Renew before expiration.
-- [ ] Update both jobs.
-- [ ] Verify dispatch and workflow execution.
+- [ ] Check the actual expiration date in GitHub settings before
+      the next renewal.
+- [ ] Renew deliberately before expiration.
+- [ ] Update both external jobs.
+- [ ] Verify dispatch and corresponding workflow execution.
 - [ ] Consider a more maintainable authentication arrangement.
 
-This token is separate from temporary iBIS authentication.
+Never store token values in repository documentation.
 
-Never store tokens in repository documentation.
+### Reduce unnecessary Live workflow executions
 
-## 6. Notification and golf improvements
+**Status: Idea. No design or implementation has been selected.**
 
-### Floorball presentation
+Live currently starts a GitHub Actions workflow every five minutes
+during its configured daily window, even when no event needs
+frequent monitoring.
 
-Implemented highlighting covers goals, assists and penalties.
+Evaluate whether known match schedules and other Live needs can
+reduce unnecessary workflow starts while preserving:
 
-Assist highlighting was verified in real operation on 23 October.
+- Monitoring activation 15 minutes before match start.
+- Delayed matches and changed start times.
+- Multiple simultaneous matches.
+- Existing golf monitoring.
+- Reliable Discovery and activation of upcoming events.
 
-- [ ] Observe qualifying highlighted-player goals.
-- [ ] Observe qualifying highlighted-player penalties.
-- [ ] Further verify empty-net goal presentation: (tom bur).
-- [ ] Improve match-start wording.
-- [ ] Evaluate additional event types.
-- [ ] Introduce configurable notification preferences.
-
-### GolfBox
-
-- [ ] Evaluate richer individual-hole notifications using hole
-      scores, strokes, score classes, totals and position.
-
-### SGF Ranking
-
-- [ ] Show previous and new values for ranking position,
-      points and competition count.
-
-### Tournytt
-
-- [ ] Improve presentation of position, score, to-par,
-      played holes and competition class.
-
-### Min Golf
-
-- [ ] Investigate availability of entry lists, start lists
-      and upcoming competitions before implementation.
-
-## 7. Release and repository maintenance
-
-### First Floorball release
-
-**Status: Not published**
-
-Last documented published release remains v1.2.0.
-
-Before a new release:
-
-- [ ] Complete or explicitly assess operational acceptance.
-- [ ] Assess unresolved incidents.
-- [ ] Agree on release scope.
-- [ ] Run relevant regression tests.
-- [ ] Update documentation.
-- [ ] Obtain explicit approval.
-- [ ] Publish the agreed release.
-
-Do not infer a release solely from deployed code.
+- [ ] Measure actual workflow volume and runtime saved before
+      selecting an approach.
 
 ### Workflow consolidation
 
-After operational recovery and acceptance:
-
-- [ ] Inventory existing workflows.
-- [ ] Confirm scheduler dependencies.
-- [ ] Preserve daily.yml and live.yml.
-- [ ] Preserve test-regression.yml.
-- [ ] Review floorball-baseline.yml.
-- [ ] Review floorball-daily-discovery.yml.
-- [ ] Review test-floorball.yml.
-- [ ] Review test-ibis-new-api.yml after recovery documentation.
-- [ ] Retain useful diagnostics and Python tests.
-- [ ] Remove redundant workflows only after verification.
-
-### Workflow inventory – 4 December 2026
-
-A read-only inventory reviewed all 19 GitHub Actions workflows.
+**Status: Inventory completed 4 December 2026. No deletion made.**
 
 Retain:
 
@@ -539,267 +294,163 @@ Retain:
 
 Optional:
 
-- test-floorball-live-selection.yml: read-only selection
-  diagnostic; retain only if its manual operational view remains
-  useful.
+- test-floorball-live-selection.yml: retain only if its manual
+  operational view remains useful.
 
-Removal candidates:
-
-- 14 historical, duplicated or superseded workflows were
-  identified.
-- Individual `test_floorball_*.py` wrappers duplicate
-  test-regression.yml, which already discovers all Floorball
-  Python regression tests.
-- Historical iBIS workflows use the retired StatsAppApi endpoint
-  or duplicate the current shared v2 client.
-- Historical baseline and standalone Discovery workflows duplicate
-  the current automatic Live and Daily architecture.
-
-No workflows were removed during this inventory.
+Historical, duplicated or superseded workflow candidates include
+individual Floorball test wrappers, retired iBIS diagnostics,
+historical baseline tooling and standalone Discovery workflows.
 
 Before removal:
 
-- Verify the exact workflow list in the deletion commit.
-- Preserve all Python regression tests.
-- Run test-regression.yml after the removal.
-- Do not perform the cleanup before the 4 December live-match
-  notification verification.
+- [ ] Verify the exact workflow list in the deletion commit.
+- [ ] Preserve every useful Python regression test.
+- [ ] Run test-regression.yml after the removal.
+- [ ] Verify Daily and Live remain unaffected.
 
 ### Modules and configuration
 
 - [ ] Identify production and test imports.
 - [ ] Review unused modules before deletion.
-- [ ] Remove obsolete manual Floorball Watches after acceptance.
+- [ ] Review obsolete manually configured Floorball Watches after
+      operational acceptance.
 - [ ] Preserve historical state.
 - [ ] Verify Daily and Live after cleanup.
 
-## 8. Future platform opportunities
+### Release
+
+**Status: No release published after v1.2.0.**
+
+Before a new release:
+
+- [ ] Complete or explicitly assess operational acceptance.
+- [ ] Assess unresolved notification incidents.
+- [ ] Agree release scope.
+- [ ] Run relevant regression tests.
+- [ ] Update documentation.
+- [ ] Obtain explicit approval.
+- [ ] Publish the agreed release.
+
+Do not infer a release solely from deployed code.
+
+## 5. P2 – Presentation and connector opportunities
+
+### Floorball presentation
+
+Implemented highlighting covers goals, assists and penalties.
+
+- [ ] Improve match-start wording.
+- [ ] Evaluate additional event types.
+- [ ] Introduce configurable notification preferences.
+
+### GolfBox
+
+- [ ] Evaluate richer individual-hole notifications using hole
+      scores, strokes, score classes, totals and position.
+
+### SGF Ranking
+
+- [ ] Show previous and new values for ranking position, points
+      and competition count.
+
+### Tournytt
+
+- [ ] Improve presentation of position, score, to-par, played
+      holes and competition class.
+
+### Min Golf
+
+- [ ] Investigate availability of entry lists, start lists and
+      upcoming competitions before implementation.
+
+### Future capabilities
 
 No implementation commitment has been made.
 
-### Connector development guidance
-
-- [ ] Document source identification and inspection.
-- [ ] Document configuration and normalization.
-- [ ] Document baseline and notification verification.
-- [ ] Document safe scheduling activation.
+- [ ] Document reusable source-identification, configuration,
+      normalization, baseline and notification guidance for new
+      connectors.
 - [ ] Create a reusable connector template.
+- [ ] Evaluate multi-user subscriptions and preferences.
+- [ ] Evaluate additional teams and competitions.
+- [ ] Evaluate additional external event sources.
+- [ ] Evaluate REST, web or mobile interfaces.
+- [ ] Evaluate alternative notification providers.
+- [ ] Improve operational monitoring and diagnostics.
 
-### Longer-term capabilities
+## 6. Documentation and Project-source maintenance
 
-- Multi-user subscriptions and preferences.
-- Additional teams and competitions.
-- Additional event sources.
-- REST API, web or mobile interface.
-- Alternative notification providers.
-- Improved operational diagnostics.
+### Documentation reconciliation
 
-## 9. Documentation and conversation lifecycle
+**Status: In progress, 22 December 2026.**
 
-GitHub remains the authoritative source of truth.
+- [x] Restore PROJECT_CONTEXT.md as a complete handover.
+- [ ] Reconcile README.md with current operational status.
+- [ ] Reconcile docs/ARCHITECTURE.md with implemented current
+      architecture and verified limitations.
+- [ ] Review docs/decisions.md and update only for actual new
+      decisions.
+- [ ] Confirm docs/ways-of-working.md remains sufficient.
+- [ ] Reconcile design documents only where they incorrectly claim
+      to represent current implementation.
 
-Documentation reconciliation for the November recovery:
-
-- [x] Updated PROJECT_CONTEXT.md and confirmed commit.
-- [x] Updated this backlog and confirmed commit.
-- [x] Updated docs/ARCHITECTURE.md.
-- [x] Updated docs/decisions.md.
-- [x] Updated README.md.
-- [x] Updated docs/ways-of-working.md.
-- [ ] Reconcile relevant design documentation where necessary.
+Historical design documents may preserve original assumptions when
+clearly identified as historical.
 
 ### ChatGPT Project-source maintenance limitation
 
-**Status: Open process limitation – identified 3 December 2026**
+**Status: Open process limitation.**
 
-In the current ChatGPT Work interface, this project’s permanent
-Sources can be read by a project chat but cannot be reliably
-replaced or updated from that chat.
-
-The visible Sources panel is chat-specific. It does not provide
-a confirmed way to replace the existing Project-level
-`PROJECT_CONTEXT.md` source.
+The permanent Sources view cannot currently be reliably replaced
+or updated from this Work interface.
 
 Until a supported update path is available:
 
 - GitHub remains the sole authoritative source.
-- At the start of a new development session, attach or paste the
-  current GitHub `PROJECT_CONTEXT.md`.
-- Treat that supplied current version as authoritative over any
-  older Project Source.
+- At the start of a development session, attach or paste the
+  current GitHub PROJECT_CONTEXT.md.
+- Treat that supplied file as authoritative over any older Project
+  source.
 - Request other repository documents incrementally as required.
 
-Investigate a durable Project-source update method later. Do not
-claim that Project Sources were refreshed unless their current
-contents have been directly confirmed.
+Do not claim that Project Sources were refreshed unless their
+current contents have been directly confirmed.
 
-Required process additions:
+## 7. Historical records retained for context
 
-- Verify PROJECT_CONTEXT.md freshness at session start.
-- Request the current GitHub file when freshness is uncertain.
-- Record any unavailability of Project-source maintenance rather
-  than treating the source as synchronized.
+### iBIS v2 recovery
 
-Continue using independent new project conversations.
-Do not depend on long, branched or unfinished Work conversations.
+The November authentication recovery is implemented.
 
-The previously stalled Work continuation is not authoritative
-technical evidence.
+The shared v2 client, connector and Discovery integration were
+verified with real data. The consolidated suite reached 112
+passing Floorball tests, and golf regression checks passed.
 
-Before changing conversations:
+This recovery resolved the old authentication blocker. It did not
+establish end-to-end notification visibility.
 
-- Record verified results and unresolved issues.
-- Commit the required documentation.
-- Keep the handover concise.
-- Identify the next goal.
-- Refresh Project Sources only when a supported update path is
-  available and the refreshed contents can be confirmed.
+### Earlier successful match validation
 
-## Next development priority
+- 15 and 17 October: manual monitoring verified acquisition,
+  goals, assists, penalties, period events, final results,
+  notifications and state persistence.
+- 23 October, MatchID 1750707: automatic monitoring worked;
+  Lukas-specific assist highlighting was observed and registry
+  completion was confirmed.
+- 28 October, MatchID 1703581: successful monitoring was reported
+  and registry completion was confirmed.
+- 30 October, MatchID 1750712: registry completion was confirmed.
 
-Verify scheduled Daily execution and complete real-world
-Floorball acceptance after iBIS v2 recovery.
+### Administrative outage closure
 
-The next registered match is 14 November 2026 at 15:00,
-with monitoring activation at 14:45, Europe/Stockholm.
+MatchID 1750719 was missed during the November authentication
+outage.
 
-Protect working monitoring during the match.
+With explicit approval, only monitoring_status was changed from
+scheduled to completed.
 
-### Daily Git identity failure – resolved 19 November 2026
+No final snapshot was added and no historical notification was
+sent.
 
-Discovery failed to commit registry changes when unchanged golf
-state caused the Git identity configuration to be skipped.
-
-Moved Git identity configuration into an unconditional step.
-
-Verified: manual production Daily execution persisted one registry
-change successfully on the first attempt.
-
-Next scheduled automatic Daily execution remains to be observed.
-
-## Backlog additions – 30 November 2026
-
-### Reduce unnecessary Live workflow executions
-
-**Status: Idea – not investigated or approved for implementation**
-
-Live currently starts a GitHub Actions workflow every five minutes
-during its configured daily window, even when no event needs
-frequent monitoring.
-
-Investigate whether known match schedules and other Live needs
-can reduce unnecessary workflow starts.
-
-Requirements to preserve:
-
-- Monitoring activation 15 minutes before match start.
-- Delayed matches and changed start times.
-- Multiple simultaneous matches.
-- Existing golf monitoring.
-- Reliable discovery and activation of upcoming events.
-
-Measure actual workflow executions and runtime saved, rather
-than only skipping work after a workflow has already started.
-
-No scheduling design or implementation has been selected.
-
-### Investigate missing late goal and assist events
-
-**Status: Investigated 15 December 2026 – Event Platform
-publishing verified for one recurrence; end-to-end delivery remains
-unverified**
-
-#### Incident 1 — 27 November 2026
-
-Match: 1750741, Tyresö Trollbäcken IBK – Salems IF.
-Final result: 11–1.
-
-Verified evidence:
-
-- Commit 6653b4e saved the transition from 9–1 to 11–1.
-- Both goals arrived in the same observation with scorer names.
-- The 11–1 goal also included an assist name. The 10–1 goal
-  had no assist recorded in the saved source data.
-- The historical formatter would include both new goals in one
-  notification.
-- Live run #11221, starting at 21:20 Europe/Stockholm,
-  completed successfully and persisted the observation.
-- The supplied app history shows the 9–1 notification followed
-  by the final-result notification; the intermediate goal
-  notification is absent.
-- Commit f444940 subsequently saved match completion.
-  Both goals were already present before that final observation.
-
-#### Incident 2 — 4 December 2026
-
-Match: 1750747, Tyresö Trollbäcken IBK – IFK Haninge.
-
-The opponent's 4–1 goal at P1 15:27 was absent from the supplied
-ntfy app history.
-
-Verified evidence:
-
-- State commit 6c29ece represented score 4–0.
-- Commit efdfc36 saved the next observation with event 10045012:
-  opponent goal at P1 15:27, score 4–1.
-- Live run #12383 ran from 20:10:36 to 20:11:14
-  Europe/Stockholm and created commit efdfc36.
-- The run logged `ntfy: sending bytes=115`, `ntfy: HTTP 200`
-  and a returned ntfy message ID.
-- The formatter's expected notification for this transition is
-  exactly 115 UTF-8 bytes and contains the 4–1 goal.
-- State persistence completed successfully after the ntfy request.
-
-#### Current conclusion
-
-For the 4 December incident, Event Platform:
-
-- selected the match;
-- retrieved the new event;
-- formatted the correct 4–1 notification;
-- received ntfy server acceptance; and
-- persisted the resulting state.
-
-The remaining uncertainty is after ntfy server acceptance:
-server-side retention or delivery, the mobile client, or its
-history display.
-
-The two incidents may share a cause, but that is not established.
-
-#### Diagnostic and verification status
-
-Implemented diagnostic:
-
-- watcher.send_ntfy logs payload byte count, HTTP status and the
-  returned ntfy message ID when available.
-- Topic names and message contents are not logged.
-- No additional notifications or retries were introduced.
-
-Verified:
-
-- Focused offline checks passed for receipt parsing, missing
-  receipt data and HTTP errors.
-- Existing golf regression checks passed.
-- All 112 Floorball regression tests passed.
-- Receipt logging was verified during a real Floorball publish on
-  4 December.
-
-#### Next steps
-
-- [ ] Determine whether ntfy provides authoritative server-side
-      message or delivery evidence that can be correlated with a
-      returned message ID.
-- [ ] For every future reported missing notification, retain the
-      Actions run URL, state transition, payload byte count, HTTP
-      status and ntfy message ID.
-- [ ] Compare future evidence with both incidents before assuming
-      a shared cause.
-- [ ] Decide whether a product change is justified only after the
-      end-to-end failure point is established.
-
-Separate finding: the formatter only detects new event IDs.
-Later changes to scorer or assist details on an existing ID are
-not announced. This is not the established cause of either
-incident.
-
-No delivery-related production change has been implemented.
+This is an administrative exception, not successful monitoring or
+a general recovery design.
