@@ -1,4 +1,3 @@
-
 name: Test Event Platform Regression
 
 on:
@@ -26,14 +25,154 @@ jobs:
       - name: Run regression tests
         run: |
           python - <<'PY'
+          import contextlib
+          import io
           import json
           import os
           import tempfile
           from pathlib import Path
           from unittest.mock import patch
 
+          import requests
           import watcher
           from notification_formatters import format_notification
+
+
+          class FakeResponse:
+              def __init__(
+                  self,
+                  status_code,
+                  receipt=None,
+                  text="",
+              ):
+                  self.status_code = status_code
+                  self._receipt = receipt
+                  self.text = text
+
+              def json(self):
+                  if isinstance(self._receipt, Exception):
+                      raise self._receipt
+
+                  return self._receipt
+
+              def raise_for_status(self):
+                  if self.status_code >= 400:
+                      raise requests.HTTPError(
+                          f"HTTP {self.status_code}"
+                      )
+
+
+          def run_send_ntfy(post_response, get_result):
+              output = io.StringIO()
+
+              with (
+                  patch.object(
+                      watcher.requests,
+                      "post",
+                      return_value=post_response,
+                  ) as mock_post,
+                  patch.object(
+                      watcher.requests,
+                      "get",
+                      **get_result,
+                  ) as mock_get,
+                  contextlib.redirect_stdout(output),
+              ):
+                  watcher.send_ntfy(
+                      "test-topic",
+                      "Test title",
+                      "Test message",
+                  )
+
+              return output.getvalue(), mock_post, mock_get
+
+
+          # Verify ntfy cache confirmation behavior.
+          output, mock_post, mock_get = run_send_ntfy(
+              FakeResponse(
+                  200,
+                  receipt={"id": "message-123"},
+              ),
+              {
+                  "return_value": FakeResponse(
+                      200,
+                      text=(
+                          '{"event":"message",'
+                          '"id":"message-123"}\n'
+                      ),
+                  ),
+              },
+          )
+
+          assert "ntfy: cache_record=found" in output
+
+          mock_post.assert_called_once_with(
+              "https://ntfy.sh/test-topic",
+              data=b"Test message",
+              headers={"Title": "Test title"},
+              timeout=30,
+          )
+
+          mock_get.assert_called_once_with(
+              "https://ntfy.sh/test-topic/json",
+              params={
+                  "poll": "1",
+                  "id": "message-123",
+              },
+              timeout=10,
+          )
+
+          output, _, _ = run_send_ntfy(
+              FakeResponse(
+                  200,
+                  receipt={"id": "message-456"},
+              ),
+              {
+                  "return_value": FakeResponse(
+                      200,
+                      text="",
+                  ),
+              },
+          )
+
+          assert "ntfy: cache_record=not_found" in output
+
+          output, _, _ = run_send_ntfy(
+              FakeResponse(
+                  200,
+                  receipt={"id": "message-789"},
+              ),
+              {
+                  "return_value": FakeResponse(
+                      503,
+                  ),
+              },
+          )
+
+          assert (
+              "ntfy: cache_record=unverified (HTTP 503)"
+              in output
+          )
+
+          output, _, mock_get = run_send_ntfy(
+              FakeResponse(
+                  200,
+                  receipt={},
+              ),
+              {
+                  "side_effect": requests.RequestException(
+                      "cache unavailable"
+                  ),
+              },
+          )
+
+          assert (
+              "ntfy: message_id unavailable (missing id)"
+              in output
+          )
+          mock_get.assert_not_called()
+
+          print("ntfy cache confirmation PASS")
 
           samples = [
               {
@@ -191,11 +330,9 @@ jobs:
           print("ALL REGRESSION TESTS PASSED")
           PY
 
-          
       - name: Run Floorball regression tests
         run: |
           python -m unittest discover \
             -s tests \
             -p "test_floorball_*.py" \
             -v
-
