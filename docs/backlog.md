@@ -382,39 +382,36 @@ No implementation commitment has been made.
 
 ### Documentation reconciliation
 
-**Status: In progress, 22 December 2026.**
+**Status: Completed, 22 December 2026.**
 
 - [x] Restore PROJECT_CONTEXT.md as a complete handover.
-- [ ] Reconcile README.md with current operational status.
-- [ ] Reconcile docs/ARCHITECTURE.md with implemented current
-      architecture and verified limitations.
-- [ ] Review docs/decisions.md and update only for actual new
-      decisions.
-- [ ] Confirm docs/ways-of-working.md remains sufficient.
-- [ ] Reconcile design documents only where they incorrectly claim
-      to represent current implementation.
-
-Historical design documents may preserve original assumptions when
-clearly identified as historical.
+- [x] Reconcile README.md with current operational status.
+- [x] Reconcile docs/ARCHITECTURE.md with implemented architecture
+      and verified limitations.
+- [x] Review docs/decisions.md; no new decision was required.
+- [x] Review docs/ways-of-working.md; no change was required.
+- [x] Mark historical design documents as historical records.
+- [ ] Reconcile historical design detail only if it is later found
+      to contradict current implementation.
 
 ### ChatGPT Project-source maintenance limitation
 
 **Status: Open process limitation.**
 
-The permanent Sources view cannot currently be reliably replaced
-or updated from this Work interface.
+The permanent Sources view cannot currently be reliably replaced or
+updated from this Work interface.
 
 Until a supported update path is available:
 
 - GitHub remains the sole authoritative source.
-- At the start of a development session, attach or paste the
-  current GitHub PROJECT_CONTEXT.md.
+- At the start of a development session, attach or paste the current
+  GitHub PROJECT_CONTEXT.md.
 - Treat that supplied file as authoritative over any older Project
   source.
 - Request other repository documents incrementally as required.
 
-Do not claim that Project Sources were refreshed unless their
-current contents have been directly confirmed.
+Do not claim that Project Sources were refreshed unless their current
+contents have been directly confirmed.
 
 ## 7. Historical records retained for context
 
