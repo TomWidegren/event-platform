@@ -202,7 +202,7 @@ The two incidents may share a cause, but that is not established.
 Detailed evidence and open investigation steps are recorded in
 docs/backlog.md.
 
-## 6. Notification receipt diagnostics
+## 6. Notification receipt and cache diagnostics
 
 watcher.send_ntfy logs:
 
@@ -211,27 +211,35 @@ watcher.send_ntfy logs:
 - Returned ntfy message ID when available.
 - A diagnostic message when receipt JSON or its ID is unavailable.
 
-Topic names and message contents are not logged.
+After a valid ntfy message ID is returned, the sender performs a
+non-blocking read-after-write cache lookup for that exact ID.
 
-The change introduces no additional sends or retries.
-Existing HTTP error handling remains in place.
-Missing receipt metadata does not turn a successful HTTP response
-into a publishing failure.
+The cache lookup logs one of:
+
+- `cache_record=found`
+- `cache_record=not_found`
+- `cache_record=unverified`
+
+A cache lookup error cannot stop notification publishing or state
+persistence. Topic names and message contents are not logged.
 
 Verification:
 
-- Focused offline checks passed for receipt parsing,
-  missing receipt data and HTTP errors.
+- Focused offline checks passed for receipt parsing, missing receipt
+  data and HTTP errors.
 - Existing golf regression checks passed.
 - All 112 Floorball regression tests passed.
 - Receipt logging was verified during a real Floorball publish on
   4 December, Live run #12383.
+- Cache confirmation behavior was automated-test verified on
+  22 December for a cache hit, cache miss, HTTP error, network error
+  and missing message ID.
 
-The real receipt proves ntfy server acceptance, not end-to-end
-delivery or visibility in the phone app.
+The real receipt proves ntfy server acceptance. A future ordinary
+notification is required to verify the cache lookup against ntfy.sh.
 
-This is an observability improvement, not a verified fix for the
-missing-notification incidents.
+Neither a receipt nor a cache hit proves delivery to or visibility in
+the phone app.
 
 ## 7. Other unresolved work
 
@@ -312,18 +320,28 @@ contents have been directly confirmed.
 
 ## 9. Next session
 
-Recommended technical goal:
+Recommended operational goal:
 
-Determine whether ntfy offers authoritative server-side message or
-delivery evidence that can be correlated with a returned message ID.
+Observe the next ordinary notification and inspect its cache result.
+
+Interpretation:
+
+- `cache_record=found` proves ntfy stored the accepted message in
+  its cache; a missing phone-app entry then points beyond the Event
+  Platform publishing path.
+- `cache_record=not_found` means the accepted message could not be
+  read back from ntfy's cache.
+- `cache_record=unverified` means the diagnostic could not determine
+  cache status without interrupting monitoring.
 
 For any future reported missing notification, retain:
 
 - the GitHub Actions run URL;
 - the relevant state transition;
 - the expected payload byte count;
-- the ntfy HTTP status; and
-- the ntfy message ID.
+- the ntfy HTTP status;
+- the ntfy message ID; and
+- the cache-result log line.
 
 Do not send artificial phone notifications or replay historical
 events without explicit agreement.
@@ -333,6 +351,7 @@ Preserve the distinction between:
 - Data acquisition and persistence.
 - Notification formatting.
 - ntfy server acceptance.
+- ntfy cache confirmation.
 - Delivery and visibility in the phone app.
 
 Do not mark any missing-notification incident resolved until the
