@@ -1,233 +1,75 @@
-
 # Event Platform Architecture
 
 ## Purpose
 
-Event Platform monitors external event data, detects relevant changes, stores the latest known state, and sends notifications when something changes.
+Event Platform monitors external event data, detects relevant changes,
+stores the latest known state and sends notifications.
 
-Golf was the first use case, but the platform is designed to remain independent of golf-specific or other domain-specific logic.
+Golf was the first use case. Swedish Floorball monitoring was later
+added through iBIS.
 
-The architecture supports different external platforms through reusable connectors, generic Watches, persistent state, and independent monitoring modes.
+The platform remains independent of any individual sport, source or
+notification presentation. Source-specific logic is isolated in
+connectors and formatters.
 
-## Current version and status
+GitHub is the authoritative source of truth.
 
-Current published production release: **v1.2.0**
+## Release and implementation status
 
-The floorball implementation extends the existing architecture but has not yet been included in a new published release.
+The last documented published production release is **v1.2.0**.
 
-As of 22 October 2026:
+Floorball automation and iBIS v2 authentication recovery are
+implemented in the repository but have not been included in a
+confirmed new published release.
 
-- Daily golf monitoring is operational.
-- Live golf monitoring is operational.
-- Automatic floorball Discovery is operational.
-- Automatic floorball Live Monitoring is deployed and scheduled.
-- Automatic floorball Live Monitoring has passed technical regression tests.
-- Automatic floorball monitoring has not yet been validated during a real match.
+Current operational status, incident evidence and outstanding work are
+recorded in:
 
-The platform supports two execution modes:
+- `PROJECT_CONTEXT.md`
+- `docs/backlog.md`
 
-- Daily monitoring
-- Live monitoring
-
-Implemented connectors:
-
-- `sgf_ranking` – Swedish Golf Federation ranking
-- `golfbox_leaderboard` – GolfBox competition leaderboards
-- `tournytt_api` – Tournytt leaderboard API
-- `ibis_floorball` – Swedish floorball match monitoring
-
-The first three connectors belong to the published v1.2.0 release. The floorball connector is implemented and undergoing production validation.
-
-## High-level architecture
-
-Event Platform separates external data acquisition, monitoring logic, notification formatting, persistence, and scheduling.
-
-### General monitoring flow
-
-Watch configuration
-→ Connector
-→ External data source
-→ Normalized snapshot
-→ Change detection
-→ Notification formatting
-→ ntfy
-→ Subscriber devices
-
-Monitoring state is stored in `state.json`.
-
-GitHub Actions executes the platform.
-
-cron-job.org triggers the production workflows.
-
-### Daily execution
-
-cron-job.org
-→ GitHub Actions `daily.yml`
-→ `watcher.py` with `RUN_MODE=daily`
-→ Daily connectors
-→ Snapshot comparison
-→ Notification when applicable
-→ Persist `state.json`
-→ Floorball Discovery
-→ iBIS competition data
-→ Update `match_registry.json` when necessary
-
-Daily execution combines existing golf monitoring with automatic floorball match discovery.
-
-### Live execution
-
-cron-job.org
-→ GitHub Actions `live.yml`
-→ `event_platform_live.py`
-→ Load `config.yml`
-→ Load `match_registry.json`
-→ Select eligible floorball matches
-→ Merge automatic and configured Live Watches
-→ Execute connectors
-→ Compare observations
-→ Generate notifications when applicable
-→ Persist changed Watch state
-→ Update completed floorball matches
-
-The Live process can monitor multiple Watches in the same execution.
+This document describes the implemented architecture. It does not
+replace the current handover or the backlog.
 
 ## Architecture principles
 
-1. The Event Platform core remains independent of golf-specific and floorball-specific acquisition logic.
-2. Connectors own external data acquisition and normalization.
-3. Connectors expose a common `fetch_snapshot(watch)` interface.
+1. The core remains independent of source-specific acquisition logic.
+2. Connectors own acquisition and normalization.
+3. Connectors expose `fetch_snapshot(watch)`.
 4. Watches have stable technical identities.
-5. Connector-specific configuration belongs in `watch["source"]`.
-6. Notification formatting is separate from data acquisition.
+5. Connector-specific settings belong in `watch["source"]`.
+6. Notification formatting is separate from acquisition.
 7. Scheduling remains external to the platform.
-8. Persistent state must preserve unrelated Watches.
-9. Discovery and Live have separate responsibilities.
-10. Changes to monitoring lifecycle must not overwrite scheduling information.
-11. Existing production monitoring must be protected during development.
-12. Automated tests and real-world verification serve different purposes.
+8. Persistent state preserves unrelated Watches.
+9. Discovery and Live monitoring have separate responsibilities.
+10. Discovery must not overwrite Live-owned lifecycle fields.
+11. Existing production monitoring is protected during development.
+12. Automated tests and real-world evidence serve different purposes.
 
-## Components
+## High-level flow
 
-### Connectors
+    Watch configuration or match registry
+        -> connector selection
+        -> external data acquisition
+        -> normalized snapshot
+        -> change detection
+        -> notification formatting
+        -> ntfy publishing
+        -> state persistence
+        -> subscriber devices
 
-Connector implementations are stored in `connectors/`.
+Persistent files:
 
-Each connector exposes:
+- `state.json` stores monitoring snapshots.
+- `match_registry.json` stores discovered Floorball matches and
+  monitoring lifecycle information.
 
-`fetch_snapshot(watch)`
+GitHub Actions executes the platform.
+cron-job.org triggers the production workflows.
 
-The connector:
+## Watches and connectors
 
-- Reads source-specific configuration.
-- Acquires data from the external platform.
-- Identifies the requested entity.
-- Normalizes the observation.
-- Returns a snapshot or `None`.
-
-Connectors do not own scheduling, Git persistence, or notification delivery.
-
-Acquisition technologies such as Playwright, HTTP, JSON APIs, and SSE remain connector implementation details.
-
-### GolfBox
-
-Implementation:
-
-`connectors/golfbox_leaderboard.py`
-
-Uses Playwright and Chromium to access GolfBox leaderboards.
-
-The connector supports:
-
-- Different player-name formats.
-- Multiple leaderboard classes.
-- Pre-start observations.
-- Hole-by-hole scoring.
-- Position changes.
-- Multi-round competitions.
-- Final tournament results.
-
-Validated against:
-
-- Haninge Golfklubb
-- Strängnäs Golfklubb
-- NSGK / Hylinge
-- GolfBox Tournament (`golfbox.dk`)
-
-The GolfBox connector requires Chromium during GitHub Actions execution.
-
-### Tournytt
-
-Implementation:
-
-`connectors/tournytt_api.py`
-
-Uses structured leaderboard data from the Tournytt SSE API.
-
-Verified capabilities include:
-
-- API communication
-- Player lookup
-- State persistence
-- Change detection
-- Notifications
-
-Tournytt-specific notification formatting remains an improvement opportunity.
-
-### SGF Ranking
-
-Implementation:
-
-`connectors/sgf_ranking.py`
-
-Supports Daily monitoring of Swedish Golf Federation ranking information.
-
-The existing Daily workflow continues to use `watcher.py`.
-
-### iBIS Floorball
-
-Implementation:
-
-`connectors/ibis_floorball.py`
-
-Uses the Swedish Floorball / iBIS API.
-
-The connector:
-
-1. Obtains a temporary access token.
-2. Validates the returned API root.
-3. Retrieves the requested match.
-4. Verifies MatchID.
-5. Normalizes match information.
-6. Normalizes and sorts registered match events.
-7. Returns a structured snapshot.
-
-Snapshots include:
-
-- MatchID and competition
-- Home and away teams
-- TeamIDs and MatchTeamIDs
-- Match date and time
-- Match status
-- Final-result indicator
-- Home and away goals
-- Registered match events
-
-Events can include:
-
-- Event ID and event type
-- Period and match time
-- Current score
-- Player identity
-- Assist identity
-- Penalty description
-
-The connector does not format notifications.
-
-## Watch configuration
-
-`config.yml` contains configured Watches.
-
-A Watch uses:
+A Watch contains:
 
 - `id`
 - `name`
@@ -235,53 +77,130 @@ A Watch uses:
 - `mode`
 - `source`
 
-Example:
+The Watch ID is its stable persistent identity.
 
-```yaml
-id: "lukas-tournytt"
-name: "Lukas Widegren - Tournytt"
-connector: tournytt_api
-mode: live
-source:
-  player: "Lukas Widegren"
-  competition: 5406076
-```
+Human-readable names and source configuration can change without
+creating a new persistent identity.
 
-The Watch ID is its stable technical identity.
+All connectors expose:
 
-The human-readable name may change without changing the identity.
+    fetch_snapshot(watch)
 
-The platform core does not interpret connector-specific `source` values.
+A connector:
 
-### Automatic floorball Watches
+1. Reads its source-specific configuration.
+2. Acquires data from the external source.
+3. Identifies the requested entity.
+4. Normalizes the observation.
+5. Returns a snapshot or `None`.
 
-Floorball Live Watches are now generated dynamically from `match_registry.json`.
+Connectors do not own scheduling, change detection, Git persistence
+or notification delivery.
 
-The permanent match identity is the iBIS MatchID.
+Implemented connectors:
 
-Generated Watch IDs use:
+| Connector | Source | Primary mode |
+| --- | --- | --- |
+| `sgf_ranking` | Swedish Golf Federation ranking | Daily |
+| `golfbox_leaderboard` | GolfBox leaderboards | Live |
+| `tournytt_api` | Tournytt leaderboard data | Live |
+| `ibis_floorball` | Swedish Floorball match data | Live |
 
-`floorball-match-{match_id}`
+## Golf connectors
 
-For example:
+### GolfBox
 
-`floorball-match-1750707`
+Implementation:
 
-The existing manually configured floorball Watches are excluded from automatic Live execution.
+    connectors/golfbox_leaderboard.py
 
-They are superseded by the dynamically selected Watches.
+GolfBox uses Playwright and Chromium.
 
-GolfBox and Tournytt Watches are preserved.
+The connector supports changing leaderboard presentation, including
+pre-start observations, player-name formats, multiple classes,
+hole-by-hole scoring, multi-round competitions and final results.
 
-## Automatic floorball Discovery
+Chromium is required in GitHub Actions for this connector.
 
-### Purpose
+### Tournytt
 
-Discovery identifies upcoming matches for configured teams without requiring manual MatchID configuration.
+Implementation:
 
-The implementation supports both currently configured Tyresö Trollbäcken teams.
+    connectors/tournytt_api.py
 
-### Components
+Tournytt uses structured leaderboard data from its SSE-based source.
+
+The connector normalizes the watched player's position, score,
+to-par, played holes, competition class and status.
+
+### SGF Ranking
+
+Implementation:
+
+    connectors/sgf_ranking.py
+
+SGF Ranking supports Daily monitoring of Swedish Golf Federation
+ranking information.
+
+## iBIS Floorball connector
+
+Implementation:
+
+    connectors/ibis_floorball.py
+
+Shared access client:
+
+    ibis_client.py
+
+The shared client owns temporary v2 sessions, authentication and
+signed read-only requests.
+
+The verified access flow is:
+
+1. GET `/v2/api/auth/startkit`
+2. POST `/v2/api/auth/handshake`
+3. Signed GET requests under `/v2/api/public/`
+
+The same HTTP session retains the session cookie.
+
+Signed requests use:
+
+- Bearer authorization.
+- `X-Signature`.
+- `X-Timestamp`.
+- `X-Nonce`.
+
+The signature is HMAC-SHA256 using the UTF-8 session secret returned
+by the handshake. The canonical request contains the HTTP method,
+pathname and query string when present, server-adjusted timestamp,
+fresh UUID nonce and SHA-256 hash of the request body.
+
+Supported resources are:
+
+- Individual matches.
+- Competition match lists.
+
+The client validates API roots, handshake data and resource paths. It
+rejects redirects, unexpected API roots, unsupported resources and
+unsuccessful responses.
+
+No personal iBIS login or copied browser credentials are required.
+
+The Floorball connector normalizes:
+
+- Match identity and competition.
+- Home and away teams.
+- Team IDs and MatchTeamIDs.
+- Match datetime and status.
+- Scores and final-result indicator.
+- Registered events.
+- Player, assist and penalty information.
+
+The connector does not format notifications.
+
+## Automatic Floorball Discovery
+
+Primary components:
 
 - `floorball_discovery.py`
 - `floorball_discovery_changes.py`
@@ -289,564 +208,364 @@ The implementation supports both currently configured Tyresö Trollbäcken teams
 - `floorball_registry_merge.py`
 - `floorball_git_persistence.py`
 
-### Process
+Discovery retrieves competition match lists through the shared iBIS
+client, filters configured teams' relevant matches and calculates
+changes to the registry.
 
-1. Read Discovery configuration.
-2. Retrieve upcoming matches from iBIS.
-3. Identify relevant matches for the configured teams.
-4. Exclude unrelated, cancelled, and completed source matches.
-5. Compare discovered matches against the persistent registry.
-6. Calculate required changes.
-7. Merge changes without overwriting Live-owned fields.
-8. Persist registry changes through Git.
+Discovery does not:
 
-### Scheduling
+- Send notifications.
+- Activate monitoring.
+- Update monitoring completion.
+- Modify state snapshots directly.
 
-Discovery executes as part of the existing Daily workflow.
+Discovery owns:
 
-The external Daily schedule remains managed through cron-job.org.
-
-The Daily workflow runs golf monitoring first and Floorball Discovery afterwards.
-
-### Verified behavior
-
-On 22 October 2026:
-
-- Discovery identified 31 matches.
-- The matches were persisted in GitHub.
-- A subsequent execution detected zero changes.
-- Integration with the existing Daily workflow passed.
-- Both upcoming October matches were verified in the registry.
-
-The first automatically scheduled execution of the updated Daily workflow remains subject to operational observation.
+- Match identity.
+- Team and competition information.
+- Scheduled start time.
+- Source scheduling status.
 
 ## Match registry
 
 Persistent file:
 
-`match_registry.json`
+    match_registry.json
 
-The registry stores discovered matches independently of monitoring snapshots.
+The registry stores discovered matches independently of monitoring
+snapshots.
 
-Its structure includes:
+Entries are keyed by stable iBIS MatchID.
 
-```json
-{
-  "schema_version": 1,
-  "matches": {}
-}
-```
+The registry contains:
 
-Match entries are keyed by MatchID.
+- Match identity.
+- Scheduling information.
+- Team and competition information.
+- Monitoring lifecycle information.
 
-The registry contains scheduling information, match identities, team information, and monitoring lifecycle information.
+Ownership is explicit:
 
-### Ownership
+| Owner | Fields |
+| --- | --- |
+| Discovery | Match identity, scheduling, team and competition data |
+| Live | Monitoring lifecycle and completion |
 
-Discovery owns:
-
-- Match discovery
-- Match identity and scheduling
-- Team and competition information
-- Source scheduling status
-
-Live owns:
-
-- Monitoring lifecycle
-- Completion status
-
-The ownership model prevents Discovery from reactivating completed matches or overwriting Live-owned lifecycle information.
-
-### Persistence
-
-Registry changes are persisted through Git.
-
-The implementation:
-
-- Refreshes the latest repository state.
-- Merges permitted changes.
-- Preserves unrelated matches.
-- Retries rejected Git pushes.
-- Avoids unnecessary commits when no changes exist.
+Discovery must not reactivate completed matches or overwrite
+Live-owned lifecycle state.
 
 ## Automatic Live match selection
 
 Implementation:
 
-`floorball_match_selection.py`
+    floorball_match_selection.py
 
-The selection logic reads the match registry and identifies eligible matches.
+The selector reads the registry and returns eligible runtime Watches.
 
-The activation window begins 15 minutes before scheduled match start.
+The normal activation window begins 15 minutes before scheduled
+match start.
 
-The selection logic handles:
+Selection excludes:
 
-- Multiple eligible matches
-- Delayed matches
-- Postponed matches
-- Cancelled matches
-- Completed matches
-- Swedish daylight-saving and winter time
+- Completed matches.
+- Cancelled matches.
+- Postponed matches.
 
-Completed matches are excluded from subsequent automatic selection.
+Multiple matches may be eligible simultaneously.
 
-### Verified examples
+Current limitations:
 
-- JAS match 1750707: activation 23 October 2026 at 19:30.
-- Men's match 1703577: activation 25 October 2026 at 15:30.
+- Overdue matches have no automatic expiration rule.
+- Recovery after an outage requires an explicit design.
+- A late first observation containing match activity is rejected
+  rather than silently used as a baseline.
 
-Both activation times were verified through simulated-time tests using the real registry.
-
-Actual automatic activation during a live match remains to be verified.
-
-## Live configuration preparation
+## Runtime Watch preparation
 
 Components:
 
 - `floorball_live.py`
 - `floorball_watch_merge.py`
 
-`floorball_live.py` loads the registry and prepares the runtime configuration.
+Runtime preparation:
 
-`floorball_watch_merge.py` combines configured Live Watches with automatically selected floorball Watches.
+1. Loads the persistent registry.
+2. Selects eligible Floorball matches.
+3. Generates Floorball Watches using
+   `floorball-match-{match_id}`.
+4. Merges them with configured non-Floorball Live Watches.
 
-The merge process:
+The merge preserves configured GolfBox and Tournytt Watches, excludes
+Daily Watches and excludes obsolete manually configured Floorball
+Watches.
 
-- Preserves non-floorball Live Watches.
-- Excludes Daily Watches.
-- Excludes manually configured floorball Watches.
-- Includes automatically selected floorball Watches.
-- Prevents duplicate Watch IDs.
-- Does not modify its inputs.
+It does not modify its inputs and prevents duplicate Watch IDs.
 
-This enables multiple simultaneous Live Watches without manually changing `live.yml`.
-
-## Monitoring engine
+## Monitoring engines
 
 ### Generic watcher
 
-`watcher.py` remains the generic monitoring engine.
+Implementation:
 
-It supports:
+    watcher.py
 
-- Configured connectors
-- Daily and Live execution modes
-- Optional `WATCH_ID` filtering
-- Snapshot comparison
-- Notification formatting and delivery
-- State persistence
+The generic watcher supports:
 
-It can also receive a prepared configuration through:
+- Configuration loading.
+- Connector selection.
+- Daily and Live modes.
+- Optional `WATCH_ID` filtering.
+- Snapshot comparison.
+- Notification formatting and publishing.
+- State persistence.
 
-`main(config=None)`
-
-Existing Daily execution remains backward compatible.
+Daily monitoring continues to use this generic flow.
 
 ### Automatic Live runner
 
 Implementation:
 
-`event_platform_live.py`
+    event_platform_live.py
 
-This is the production entry point for automatic Live Monitoring.
+The production Live runner:
 
-It:
-
-1. Loads the configured Watches.
-2. Prepares the automatic Live configuration.
-3. Reads existing Watch state.
+1. Loads configured Watches.
+2. Prepares dynamic Floorball runtime Watches.
+3. Reads existing monitoring state.
 4. Retrieves current observations.
 5. Detects changed snapshots.
-6. Sends notifications when applicable.
+6. Formats and publishes notifications.
 7. Collects changed state entries.
-8. Persists changes through Git.
-9. Marks completed floorball matches.
+8. Persists state through Git.
+9. Marks completed Floorball matches.
 
-The runner does not require a hard-coded MatchID.
+It does not require hard-coded match IDs.
 
-It retains GolfBox and Tournytt monitoring.
+## Baselines and change detection
 
-### Late baseline protection
+For Daily monitoring, the first observation establishes a baseline
+without notification.
 
-For a newly selected floorball match, the first observation normally establishes a baseline without notification.
+For existing golf Live monitoring, a first valid observation can
+generate a notification.
 
-If the first observation already contains match activity, the current runner raises an error rather than silently discarding earlier events.
+For Floorball, a pre-match first observation establishes a baseline
+without notification.
 
-This is a deliberate safety limitation.
+If a newly selected Floorball match already contains activity or a
+final result, the Live runner raises an error. It does not silently
+discard historical activity by creating a late baseline.
 
-Recovery from late first observations remains future work.
+Floorball notification formatting compares current event IDs with
+previously saved event IDs.
 
-## Persistent monitoring state
+Previously unseen event IDs are treated as new.
+
+Multiple new events can be included in one notification.
+
+Later changes to scorer, assist or other details on an existing event
+ID are not currently announced.
+
+## Notification formatting and publishing
+
+Formatting is implemented in:
+
+    notification_formatters.py
+
+ntfy is the current notification provider.
+
+Floorball notifications can include:
+
+- Match identity and score.
+- Match-status changes.
+- Period start and end.
+- Goals and penalties.
+- Final result.
+- Followed-team player and assist details.
+- Highlighted-player goals, assists and penalties.
+
+Regular goals use iBIS event type 1.
+
+Empty-net goals use event type 12 and are labelled `(tom bur)`.
+
+`watcher.send_ntfy` publishes the formatted message and logs:
+
+- UTF-8 payload byte count.
+- HTTP response status.
+- Returned ntfy message ID, when available.
+
+An ntfy HTTP 200 response proves server acceptance. It does not prove
+server-side retention, delivery to subscriber devices or visibility
+in the phone app.
+
+Topic names and message contents are not logged.
+
+## Monitoring state
 
 Persistent file:
 
-`state.json`
+    state.json
 
 Each Watch is stored under its stable Watch ID.
 
 State entries contain:
 
-- Serialized normalized snapshot
-- Normalized snapshot fields
+- Serialized normalized snapshot.
+- Normalized snapshot fields.
 
-State allows independent executions to detect changes.
+The persisted state enables independent GitHub Actions executions to
+detect changes.
 
-### Live Git persistence
+## Git persistence
 
-The automatic Live runner persists changed Watch entries against the latest Git repository state.
+The Live runner persists changed Watch entries against the latest
+repository state.
 
-It uses optimistic concurrency checking to detect when the same Watch has changed since the observation was collected.
+It preserves unrelated entries and uses optimistic same-Watch checks
+to reject stale updates instead of overwriting newer observations.
 
-Unrelated Watch state is preserved.
+Normal completion persists:
 
-A detected same-Watch conflict causes the update to be rejected rather than silently overwriting newer state.
+- The final snapshot in `state.json`.
+- The completed lifecycle status in `match_registry.json`.
 
-### Completed matches
+Both changes are included in one Git commit.
 
-Components include:
+The persistence implementation refreshes its disposable GitHub
+Actions checkout and can use `git reset --hard` during that refresh.
 
-- `floorball_atomic_persistence.py`
-- `floorball_registry_merge.py`
-- `event_platform_live.py`
+Do not run this persistence code in a working directory containing
+user changes.
 
-When a final result is observed, the Live process is designed to persist:
+## Notification and persistence limitation
 
-- Final snapshot in `state.json`
-- `completed` status in `match_registry.json`
+Notifications are published before the corresponding Git update is
+committed.
 
-Both changes are included in the same Git commit.
+Therefore:
 
-The underlying atomic persistence functionality has passed automated tests.
+- A notification can succeed while state persistence fails.
+- A later execution can repeat that notification.
+- Exactly-once notification delivery is not guaranteed.
 
-Its operation during an automatically monitored real match remains unverified.
+ntfy publishing and Git persistence are independent operations.
 
-### Important operational limitation
+Any stronger delivery coordination requires a deliberate design and
+evidence that it addresses an observed failure mode.
 
-Git-based persistence is not a transactional notification system.
-
-Notifications are currently sent before the corresponding Git update is committed.
-
-If notification delivery succeeds but Git persistence fails, the same change may be notified again.
-
-Exactly-once notification delivery is not guaranteed.
-
-The implementation also uses `git reset --hard` during persistence and therefore requires a dedicated disposable GitHub Actions working directory.
-
-## Change detection
-
-The monitoring engine compares the current normalized snapshot with the previous snapshot for the Watch.
-
-A changed snapshot can trigger notification and state persistence.
-
-For Daily monitoring, the first observation establishes a baseline without notification.
-
-For existing golf Live monitoring, the first valid observation may generate a notification.
-
-For floorball, the first pre-match observation establishes a baseline without notification.
-
-### Floorball event detection
-
-The iBIS connector returns the currently available match events.
-
-The notification formatter compares current events against previously recorded event IDs.
-
-Previously unseen events are treated as new.
-
-Multiple new events can be included in one notification.
-
-Corrected and deleted source events remain a future improvement.
-
-## Notifications
-
-Notification formatting is implemented in:
-
-`notification_formatters.py`
-
-ntfy is the current notification provider.
-
-Multiple subscriber devices may subscribe to the same ntfy topic.
-
-The formatter is responsible for connector-specific presentation.
-
-### Floorball notifications
-
-Supported information includes:
-
-- Match identification
-- Current score
-- Match-status changes
-- Period start and end
-- Goals
-- Penalties
-- Final result
-
-Regular goals use iBIS MatchEventTypeID 1.
-
-Empty-net goals use MatchEventTypeID 12 and are identified as `(tom bur)`.
-
-For followed-team events, player and assist information can be included.
-
-Events involving the highlighted player can be marked with a star.
-
-Player highlighting covers:
-
-- Goals
-- Assists
-- Penalties
-
-Real-world monitoring has verified goals, penalties, period events, and final results.
-
-Highlighted-player events have passed technical tests but have not yet been observed in a qualifying real-world event.
-
-## Execution and scheduling
+## Workflows and scheduling
 
 ### Daily workflow
 
 File:
 
-`.github/workflows/daily.yml`
+    .github/workflows/daily.yml
 
-Triggered externally by cron-job.org.
+Documented external schedule:
 
-Normal schedule:
-
-08:00 Europe/Stockholm.
+    08:00 Europe/Stockholm
 
 Responsibilities:
 
-- Daily golf monitoring
-- Persist changed golf state
-- Floorball Discovery
-- Persist discovered match changes
+1. Run Daily golf monitoring.
+2. Persist changed golf state when required.
+3. Run Floorball Discovery.
+4. Persist registry changes when required.
 
 ### Live workflow
 
 File:
 
-`.github/workflows/live.yml`
-
-Triggered externally by cron-job.org.
-
-Polling interval:
-
-5 minutes.
+    .github/workflows/live.yml
 
 Production entry point:
 
-`event_platform_live.py`
+    event_platform_live.py
 
-Live Monitoring now uses automatic match selection.
+Documented external schedule:
 
-The previous hard-coded `WATCH_ID` has been removed from the production workflow.
+    */5 6-23 * * *
+
+This runs every five minutes from 06:00 to 23:55
+Europe/Stockholm.
+
+Live processes configured golf Watches and dynamically selected
+Floorball Watches.
 
 ### Concurrency
 
-Daily and Live use the GitHub Actions concurrency group:
+Participating workflows use the GitHub Actions concurrency group:
 
-`event-platform-state`
+    event-platform-state
 
 With:
 
-`cancel-in-progress: false`
+    cancel-in-progress: false
 
-This reduces overlapping executions within the participating workflows.
-
-Git persistence additionally provides conflict detection and retry mechanisms.
+Git conflict checks and persistence retries provide additional
+protection.
 
 ### Runtime dependencies
 
-The Live workflow uses:
+Daily and Live use:
 
-- Python 3.11
-- Project Python requirements
-- Playwright
-- Chromium
+- Python 3.11.
+- Project Python requirements.
+- Playwright.
+- Chromium.
 
-Chromium is required by the GolfBox connector.
+Chromium is installed without the full operating-system dependency
+set, avoiding the earlier installation stall.
 
-The workflow installs Chromium without repeatedly installing the full operating-system dependency set.
+## Testing and verification
 
-This optimization reduced a verified Live workflow execution from 4 minutes 20 seconds to approximately 37 seconds.
+The permanent consolidated regression workflow is:
 
-A subsequent automatically triggered run completed in approximately 30 seconds.
+    .github/workflows/test-regression.yml
 
-### Operational verification
+It runs golf regression checks and discovers:
 
-On 22 October 2026:
+    tests/test_floorball_*.py
 
-- Automatic Live workflow execution succeeded.
-- GolfBox and Tournytt were processed.
-- No floorball match was eligible before its activation window.
-- No unnecessary state persistence was performed.
-- cron-job.org successfully triggered the updated Live workflow.
-- The complete automatic workflow finished successfully.
+Coverage includes:
 
-Real-world floorball match activation and completion remain pending verification.
+- iBIS authentication and request signing.
+- Discovery and registry ownership.
+- Match selection and Watch merging.
+- Notification formatting.
+- Live integration.
+- Git persistence.
+- Atomic final-state and completion persistence.
 
-## Testing
+The latest documented result after iBIS v2 integration is:
 
-The permanent regression workflow is:
+- 112 Floorball tests passed.
+- Golf regression checks passed.
 
-`.github/workflows/test-regression.yml`
-
-It covers:
-
-- Existing golf connectors and notification behavior
-- Floorball Discovery
-- Match registry handling
-- Registry merge rules
-- Match selection
-- Watch merging
-- Notification formatting
-- Git persistence
-- Atomic completion persistence
-- Live integration
-
-As of 22 October 2026:
-
-**105 Floorball automated tests passed.**
-
-Existing golf regression tests also passed.
-
-The separate historical test-workflows remain in the repository pending cleanup.
-
-The Python test files should be retained as regression coverage.
-
-## Historical floorball validation
-
-### 15 October 2026
-
-The first real-world floorball monitoring validation confirmed:
-
-- Live iBIS data acquisition
-- Goal notifications
-- Penalty notifications
-- Period events
-- Final-result notifications
-- ntfy delivery
-
-### 17 October 2026
-
-A second match was monitored using the earlier manually configured Live approach.
-
-Match events and final results were verified.
-
-Player-specific highlighting remained unverified because the highlighted player did not generate a qualifying event.
-
-### 22 October 2026
-
-Automatic Discovery, persistent match registry, runtime Watch selection, and automatic Live execution were integrated.
-
-The automated monitoring architecture replaced manual MatchID selection in the production Live workflow.
-
-The first full real-world acceptance test of the automatic process is planned for the JAS match on 23 October.
+Automated tests do not establish end-to-end notification visibility.
+Real match evidence and incident records are tracked in
+`docs/backlog.md`.
 
 ## Operational safeguards
 
 During active events:
 
-- Avoid changing working production connectors.
-- Avoid unnecessary workflow changes.
-- Do not delete active monitoring state.
-- Do not manually create duplicate monitoring Watches.
-- Verify GitHub Actions status after operational changes.
+- Avoid nonessential production changes.
 - Preserve historical state and completed-match records.
-- Distinguish successful technical tests from real-world acceptance.
-
-The existing Live schedule should remain active during the planned production validation unless a verified operational issue requires intervention.
-
-## Lessons learned
-
-### GolfBox
-
-A competition can contain multiple leaderboard classes.
-
-The leaderboard identifier may therefore be required in addition to the competition identifier.
-
-Player names can appear as:
-
-- Lukas Widegren
-- WIDEGREN, Lukas
-
-GolfBox changes presentation across the tournament lifecycle.
-
-The `hole` field may represent a start time, current hole, or final completion marker.
-
-Multi-round data includes round-specific scores, total strokes, and relative-to-par information.
-
-### Tournytt
-
-Tournytt exposes structured leaderboard information through SSE.
-
-Player entries can appear before play begins.
-
-Baseline handling therefore differs from GolfBox.
-
-### Floorball
-
-iBIS exposes structured match and event data.
-
-MatchTeamID and TeamID serve different purposes.
-
-Empty-net goals use a distinct event type.
-
-Persistent match identity enables monitoring across independent GitHub Actions executions.
-
-Separating Discovery-owned and Live-owned fields prevents scheduling updates from accidentally reactivating completed matches.
-
-### GitHub Actions
-
-External scheduling through cron-job.org has been more reliable for this deployment than the previously attempted internal scheduling.
-
-Installing full Playwright operating-system dependencies on every Live execution caused excessive runtime.
-
-Separating Python dependencies and Chromium installation substantially reduced execution time.
-
-## Future development
-
-### Immediate operational validation
-
-- Verify automatic JAS match activation on 23 October.
-- Verify match notifications during live play.
-- Verify final-result persistence.
-- Verify automatic `completed` status.
-- Verify automatic men's match activation on 25 October.
-- Verify no duplicate match monitoring.
-
-### Reliability improvements
-
-- Improve notification delivery and persistence coordination.
-- Support recovery from late first observations.
-- Handle corrected or deleted match events.
-- Improve observability of Git conflicts.
-- Validate simultaneous updates under real-world conditions.
-
-### Maintenance
-
-- Consolidate historical GitHub Actions test-workflows.
-- Retain permanent Python regression tests.
-- Remove obsolete manual floorball configuration when operational validation is complete.
-- Review unused implementation modules before deletion.
-
-### Future capabilities
-
-- Configurable notification preferences
-- Additional teams and competitions
-- Additional external event sources
-- Improved notification providers
-- Operational monitoring and diagnostics
-
-Future improvements should be driven by demonstrated needs rather than unnecessary expansion of the platform core.
+- Do not create duplicate monitoring Watches.
+- Do not replay historical notifications without explicit agreement.
+- Verify the relevant GitHub Actions workflow after external
+  scheduler dispatch.
+- Distinguish source acquisition, formatting, server acceptance and
+  subscriber-app visibility.
 
 ## Related documentation
 
-- `README.md` – project overview and usage
-- `PROJECT_CONTEXT.md` – current project status and handover
-- `docs/decisions.md` – architectural decisions
-- `docs/backlog.md` – outstanding work
-- `docs/ways-of-working.md` – development procedures
-- `docs/design-floorball.md` – original floorball implementation
-- `docs/design-floorball-automation.md` – automatic floorball design
-- `docs/design-v1.2.md` – v1.2 design history
-
-GitHub remains the authoritative source of truth.
+- `PROJECT_CONTEXT.md` – current status and handover.
+- `README.md` – project overview and operation.
+- `docs/decisions.md` – architectural and operational decisions.
+- `docs/backlog.md` – incidents and outstanding work.
+- `docs/ways-of-working.md` – development procedures.
+- `docs/design-v1.2.md` – connector design history.
+- `docs/design-floorball.md` – original Floorball investigation.
+- `docs/design-floorball-automation.md` – automation design history.
