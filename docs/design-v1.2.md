@@ -1,8 +1,22 @@
-# Event Platform v1.2 – Design Draft
+# Event Platform v1.2 – Historical Design Record
 
-This document captures design ideas for v1.2.
+## Purpose and status
 
-Nothing in this document is considered an architectural decision until explicitly approved and moved into `decisions.md`.
+This document preserves the v1.2 Unified Connector Interface design
+work, including its original alternatives, conclusions and
+implementation plan.
+
+The architectural decisions from this work were consolidated into
+D016 in `docs/decisions.md`. The implementation was subsequently
+published as v1.2.0.
+
+Some phase and verification statements below reflect the document's
+original timeline. They must not be used as current operational
+status.
+
+For current status, use `PROJECT_CONTEXT.md`. For current
+architecture, use `docs/ARCHITECTURE.md`. For outstanding work, use
+`docs/backlog.md`.
 
 ## Current design topic
 
@@ -730,7 +744,9 @@ The migrated v1.2 architecture has been successfully verified with:
 
 v1.2 is implemented and technically verified.
 
-Release documentation and creation of the v1.2 release remain.
-Daily monitoring with SGF Ranking and Live monitoring with GolfBox have been successfully verified through the migrated v1.2 architecture.
+At the end of the original design work, v1.2 was considered
+implemented and technically verified. It was subsequently published
+as v1.2.0.
 
-Tournytt verification and final v1.2 verification remain before the implementation can be considered complete and released.
+Current implementation, operational status and release planning are
+maintained outside this historical design record.
