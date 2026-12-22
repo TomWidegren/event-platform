@@ -157,11 +157,29 @@ jobs:
           output, _, mock_get = run_send_ntfy(
               FakeResponse(
                   200,
-                  receipt={},
+                  receipt={"id": "message-987"},
               ),
               {
                   "side_effect": requests.RequestException(
                       "cache unavailable"
+                  ),
+              },
+          )
+
+          assert (
+              "ntfy: cache_record=unverified (request error)"
+              in output
+          )
+          mock_get.assert_called_once()
+
+          output, _, mock_get = run_send_ntfy(
+              FakeResponse(
+                  200,
+                  receipt={},
+              ),
+              {
+                  "return_value": FakeResponse(
+                      200,
                   ),
               },
           )
