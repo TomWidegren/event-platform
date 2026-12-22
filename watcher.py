@@ -1,4 +1,3 @@
-
 import json
 import os
 from pathlib import Path
@@ -32,6 +31,64 @@ def load_state():
 def save_state(state):
     with STATE_FILE.open("w", encoding="utf-8") as f:
         json.dump(state, f, ensure_ascii=False, indent=2)
+
+
+def verify_ntfy_cache(topic: str, message_id: str):
+    cache_url = f"https://ntfy.sh/{topic}/json"
+
+    try:
+        response = requests.get(
+            cache_url,
+            params={
+                "poll": "1",
+                "id": message_id,
+            },
+            timeout=10,
+        )
+    except requests.RequestException:
+        print(
+            "ntfy: cache_record=unverified (request error)",
+            flush=True,
+        )
+        return
+
+    if response.status_code != 200:
+        print(
+            "ntfy: cache_record="
+            f"unverified (HTTP {response.status_code})",
+            flush=True,
+        )
+        return
+
+    for line in response.text.splitlines():
+        if not line.strip():
+            continue
+
+        try:
+            record = json.loads(line)
+        except json.JSONDecodeError:
+            print(
+                "ntfy: cache_record="
+                "unverified (invalid response)",
+                flush=True,
+            )
+            return
+
+        if (
+            isinstance(record, dict)
+            and record.get("event") == "message"
+            and record.get("id") == message_id
+        ):
+            print(
+                "ntfy: cache_record=found",
+                flush=True,
+            )
+            return
+
+    print(
+        "ntfy: cache_record=not_found",
+        flush=True,
+    )
 
 
 def send_ntfy(topic: str, title: str, message: str):
@@ -75,6 +132,10 @@ def send_ntfy(topic: str, title: str, message: str):
         print(
             f"ntfy: message_id={message_id!r}",
             flush=True,
+        )
+        verify_ntfy_cache(
+            topic,
+            message_id,
         )
     else:
         print(
