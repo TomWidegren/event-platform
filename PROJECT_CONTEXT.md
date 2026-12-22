@@ -1,23 +1,24 @@
 # Event Platform – Project Context
 
-**Last updated:** 15 December 2026
-**Last development checkpoint:** 15 December 2026
+**Last updated:** 22 December 2026
+**Last development checkpoint:** 22 December 2026
 **Last documented published release:** v1.2.0
-**Current focus:** Investigate ntfy message visibility after server
-acceptance
+**Current focus:** Reconcile repository documentation, then investigate
+ntfy message visibility after server acceptance
 
 ## 1. Purpose and source of truth
 
-Event Platform monitors external event data, detects changes,
-maintains persistent state and sends notifications.
+Event Platform monitors external event data, detects relevant
+changes, maintains persistent state and sends notifications.
 
 GitHub is the authoritative source of truth.
 
 ChatGPT Project sources and attachments are not automatically
 synchronized with GitHub.
 
-At session start, establish whether this is the current GitHub
-version. Request updated files when freshness is uncertain.
+At session start, establish whether PROJECT_CONTEXT.md is the
+current GitHub version. Request updated files when freshness is
+uncertain.
 
 Follow docs/ways-of-working.md. Read relevant repository
 documentation and source files before proposing changes.
@@ -97,12 +98,13 @@ Real-data acquisition and production workflows were verified
 after recovery on 11 November.
 
 Historical state, received notifications and workflow evidence
-from 27 November also demonstrate active-match processing.
-Complete notification delivery remains unresolved.
+from 27 November and 4 December demonstrate active-match
+processing. Complete end-to-end notification visibility remains
+unresolved.
 
 Do not repeat authentication diagnostics without new evidence.
 
-## 4. Scheduling and recent operational maintenance
+## 4. Scheduling and operational maintenance
 
 External scheduler: cron-job.org.
 Timezone: Europe/Stockholm.
@@ -125,8 +127,8 @@ python -m playwright install chromium
 The former --with-deps installation stalled while downloading
 Ubuntu packages.
 
-A later Daily failure was fixed on 19 November by moving Git
-identity configuration into an unconditional step.
+A Daily failure was fixed on 19 November by moving Git identity
+configuration into an unconditional step.
 
 Previously, unchanged golf state could skip identity setup,
 causing Discovery persistence to fail.
@@ -145,29 +147,64 @@ Cron expression:
 
 */5 6-23 * * *
 
-Daily and Live were last confirmed enabled after scheduler
-credential maintenance on 30 November.
+Daily and Live were confirmed enabled after scheduler credential
+maintenance on 30 November.
 
-The expired fine-grained GitHub token was renewed for 90 days,
-and both cron jobs were updated. The user confirmed successful
-dispatches and subsequent automatic Live execution.
-
-The exact new token expiration date is not recorded here.
-Check GitHub settings when renewal is needed.
+The fine-grained GitHub token was renewed for 90 days and both
+cron jobs were updated. The exact expiration date is not recorded
+here. Check GitHub settings when renewal is needed.
 
 Never record token values in documentation or logs.
 
-Scheduling was not changed during the 3 December session.
+No schedule change was made during the December investigations.
 
-**Last updated:** 15 December 2026
-**Last development checkpoint:** 15 December 2026
-**Last documented published release:** v1.2.0
-**Current focus:** Investigate ntfy message visibility after server
-acceptance
+## 5. Current incident: notification absent after ntfy acceptance
 
-## 6. Diagnostic change and verification – 3 December
+### 27 November incident
 
-watcher.send_ntfy now logs:
+MatchID: 1750741
+Match: Tyresö Trollbäcken IBK – Salems IF
+Final result: 11–1
+
+The supplied app history shows the 9–1 notification followed by
+the final-result notification. The intermediate notification
+containing the 10–1 and 11–1 goals is absent.
+
+The state transition, formatter behavior and successful Live run
+were verified. Historical logs predate publishing-receipt
+diagnostics and cannot establish what ntfy accepted.
+
+### 4 December incident
+
+MatchID: 1750747
+Match: Tyresö Trollbäcken IBK – IFK Haninge
+
+The opponent's 4–1 goal at P1 15:27 is absent from the supplied
+ntfy app history.
+
+Verified evidence:
+
+- Commit 6c29ece represented score 4–0.
+- Commit efdfc36 saved the 4–1 event as event ID 10045012.
+- Live run #12383 ran from 20:10:36 to 20:11:14
+  Europe/Stockholm and created commit efdfc36.
+- The formatter's expected 4–1 notification is 115 UTF-8 bytes.
+- The Live log recorded sending 115 bytes, HTTP 200 and a returned
+  ntfy message ID.
+- State persistence completed after the ntfy request.
+
+This proves that Event Platform retrieved, formatted and published
+the 4–1 update to ntfy successfully. It does not prove that the
+message was retained, delivered to, or displayed by the phone app.
+
+The two incidents may share a cause, but that is not established.
+
+Detailed evidence and open investigation steps are recorded in
+docs/backlog.md.
+
+## 6. Notification receipt diagnostics
+
+watcher.send_ntfy logs:
 
 - UTF-8 payload byte count before sending.
 - HTTP response status.
@@ -178,10 +215,8 @@ Topic names and message contents are not logged.
 
 The change introduces no additional sends or retries.
 Existing HTTP error handling remains in place.
-Missing receipt metadata does not turn a successful HTTP
-response into a publishing failure.
-
-The user confirmed committing the code change.
+Missing receipt metadata does not turn a successful HTTP response
+into a publishing failure.
 
 Verification:
 
@@ -204,31 +239,31 @@ missing-notification incidents.
 
 MatchID 1703577, 25 October 2026.
 
-Final state and completion were persisted, but the last two
-goal notifications and final-result notification were reportedly
-not received.
+Final state and completion were persisted, but the last two goal
+notifications and final-result notification were reportedly not
+received.
 
 The cause remains unresolved. Do not assume it shares a cause
-with the 27 November incident.
+with the 27 November or 4 December incidents.
 
 ### Reliability limitations
 
 - One connector failure can fail an entire workflow.
 - Late first-observation recovery is not implemented.
 - Overdue matches have no automatic expiration rule.
-- The formatter detects new event IDs but does not announce
-  later detail changes to an existing event ID.
+- The formatter detects new event IDs but does not announce later
+  detail changes to an existing event ID.
 - Corrected or deleted events require further evaluation.
 - Notification delivery and Git persistence are not transactional.
 - Exactly-once notification delivery is not guaranteed.
 
 ### Missed-match administrative closure
 
-MatchID 1750719, missed on 6 November, was explicitly closed
-by the user by setting monitoring_status to completed.
+MatchID 1750719, missed on 6 November, was explicitly closed by
+setting monitoring_status to completed.
 
-No final snapshot was added and no historical notification
-was sent. This was an administrative exception, not successful
+No final snapshot was added and no historical notification was
+sent. This was an administrative exception, not successful
 monitoring.
 
 Do not reactivate this match or recreate its baseline.
@@ -244,35 +279,19 @@ The backlog includes:
 - Review obsolete manual Watches and unused modules.
 - Reconcile historical design documentation where necessary.
 
-No scheduling optimization or test cleanup was implemented
-during this session.
-
-### Workflow inventory – 4 December
-
-A read-only inventory reviewed all 19 GitHub Actions workflows.
-
-Retain daily.yml, live.yml and test-regression.yml as the
-production and permanent regression workflows. Retain
-floorball-daily-discovery.yml as a read-only real-data diagnostic.
-test-floorball-live-selection.yml is optional.
-
-Fourteen historical, duplicated or superseded workflows are
-candidates for removal. No workflow, scheduler, state or
-production behavior was changed.
-
-The ordinary 4 December notification has now been investigated.
-No workflow, scheduler, state or production behavior was changed.
-
-Any workflow cleanup remains a separate task. Preserve all Python
-regression tests and run test-regression.yml after a future cleanup.
+No scheduling optimization, test cleanup or production code change
+was implemented during the December notification investigation.
 
 ## 8. Documentation checkpoint
 
-docs/backlog.md was updated on 15 December 2026 with the
-27 November and 4 December notification evidence.
+Documentation reconciliation began on 22 December 2026.
 
-This PROJECT_CONTEXT.md records the concise handover from that
-investigation.
+This file now restores the missing handover section for the
+notification incidents and removes duplicated metadata.
+
+README.md, docs/ARCHITECTURE.md and docs/backlog.md require
+separate reconciliation against the current verified status.
+docs/decisions.md should change only if a new decision is made.
 
 The permanent ChatGPT Project Source currently cannot be reliably
 replaced from this Work interface. The current GitHub version must
@@ -287,9 +306,11 @@ historical notification replay was performed during this session.
 
 ## 9. Next session
 
-Recommended next goal:
+Complete the documentation reconciliation before starting a new
+production change.
 
-Determine whether ntfy offers authoritative server-side message or
+After reconciliation, the recommended technical goal is to
+determine whether ntfy offers authoritative server-side message or
 delivery evidence that can be correlated with a returned message ID.
 
 For any future reported missing notification, retain:
@@ -310,5 +331,5 @@ Preserve the distinction between:
 - ntfy server acceptance.
 - Delivery and visibility in the phone app.
 
-Do not mark either missing-notification incident resolved until the
+Do not mark any missing-notification incident resolved until the
 remaining delivery failure point is established.
