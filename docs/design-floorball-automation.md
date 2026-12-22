@@ -1,13 +1,20 @@
+# Event Platform – Historical Floorball Automation Design Record
 
-# Event Platform – Floorball Automation Design
+This document preserves the original automatic Floorball design,
+implementation and technical validation from October 2026.
 
-**Status:** Implemented and deployed – real-world automatic match acceptance pending
+It predates the iBIS v2 recovery, later real-match evidence, the
+December notification-visibility investigation and subsequent
+documentation reconciliation.
 
-**Created:** 21 October 2026  
-**Last updated:** 22 October 2026
+The document remains useful for its original design rationale,
+component model, ownership rules and validation evidence. It does not
+describe the current operational status or current backlog.
 
-**Last documented published release:** v1.2.0  
-**Automatic Floorball implementation:** Deployed, not yet included in a confirmed new release.
+For current status, use `PROJECT_CONTEXT.md`. For current
+architecture, use `docs/ARCHITECTURE.md`. For outstanding work, use
+`docs/backlog.md`. Architectural decisions are recorded in
+`docs/decisions.md`.
 
 ## 1. Purpose
 
@@ -714,29 +721,26 @@ The permanent consolidated regression workflow now provides the primary test ent
 
 Historical test-workflow cleanup is planned after real-world acceptance.
 
-## 19. Current conclusion
+## 19. Historical outcome
 
-The automatic Floorball implementation has reached operational deployment.
+At the end of this original automation work, Discovery, the persistent
+registry, dynamic Watch selection and coordinated persistence had been
+implemented and technically verified. Real-world automatic acceptance
+was still pending at that time.
 
-Discovery, persistent registry storage, dynamic Watch selection and automatic GitHub Actions execution have been technically verified.
-
-The system has also passed 105 Floorball regression tests while preserving existing golf regression behavior.
-
-The implementation is not yet fully accepted for real-world automatic match monitoring.
-
-The next milestone is successful monitoring and completion of the matches on 23 and 25 October 2026.
-
-Until those validations are complete, avoid nonessential changes to the working production workflows and connectors.
+Subsequent real-match evidence, iBIS v2 recovery, notification
+incidents and current operational limitations are maintained outside
+this historical design record.
 
 ## Related documentation
 
+- `PROJECT_CONTEXT.md`
+- `README.md`
 - `docs/ARCHITECTURE.md`
 - `docs/decisions.md`
 - `docs/backlog.md`
-- `docs/design-floorball.md`
-- `docs/design-v1.2.md`
 - `docs/ways-of-working.md`
-- `README.md`
-- `PROJECT_CONTEXT.md`
+- `docs/design-v1.2.md`
+- `docs/design-floorball.md`
 
 GitHub remains the authoritative source of truth.
