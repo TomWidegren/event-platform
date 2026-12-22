@@ -1,23 +1,24 @@
+# Event Platform – Historical Floorball Design Record
 
-# Event Platform – Floorball Design Draft
+## Purpose and scope
 
-## Purpose
+This document preserves the original Swedish Floorball investigation,
+design considerations, implementation and real-world validation from
+October 2026.
 
-This document captures the investigation, design considerations, implementation and real-world validation of Swedish floorball monitoring in Event Platform.
+It predates the shared iBIS v2 client, automatic Discovery, persistent
+match registry, dynamic runtime Watches and the later notification
+delivery investigations.
 
-The initial investigation was conducted on 12 October 2026.
+The document remains useful as historical evidence of source
+exploration, event semantics, initial validation and original design
+questions. It does not describe the current implementation or current
+operational status.
 
-The first implementation was completed on 14 October 2026.
-
-Current production release: v1.2.0.
-
-The repository remains the source of truth.
-
-This document records technical findings, implemented capabilities, validation results and unresolved design questions.
-
-Proposed future architectural changes are not considered approved decisions until explicitly agreed and documented in `decisions.md`.
-
-The floorball connector has been implemented and successfully validated during two real-world matches. It has not yet been included in a published production release.
+For current status, use `PROJECT_CONTEXT.md`. For current
+architecture, use `docs/ARCHITECTURE.md`. For outstanding work, use
+`docs/backlog.md`. Architectural decisions are recorded in
+`docs/decisions.md`.
 
 ## 1. Monitoring requirements
 
@@ -677,39 +678,16 @@ The remaining limitations should be documented rather than treated as verified f
 
 The floorball implementation is not yet included in a published production release.
 
-## 9. Recommended next step
+## 9. Historical outcome
 
-Prepare a first Floorball production release based on the verified functionality.
+At the end of this original design and validation work, Floorball
+monitoring had been manually validated during two real matches but was
+not included in a published release.
 
-Before publishing:
+Subsequent work introduced automatic Discovery, persistent match
+registry ownership, dynamic Live Watch selection, coordinated
+persistence and the shared iBIS v2 client.
 
-1. Update `docs/backlog.md` with the results of the second match validation.
-2. Update `PROJECT_CONTEXT.md` with the latest verified development status.
-3. Review the intended release scope.
-4. Confirm that the release contains only verified functionality.
-5. Publish the release after explicit approval.
-
-After the release, begin a separate design phase for automatic discovery and monitoring of matches for selected teams and competitions.
-
-The design phase should address:
-
-- Team and competition selection.
-- Automatic discovery of upcoming matches.
-- Stable Watch identities.
-- Monitoring multiple matches.
-- Safe concurrent state persistence.
-- Handling postponed and cancelled matches.
-
-Continue using the existing Event Platform v1.2 architecture wherever possible.
-
-Do not introduce unnecessary domain-specific behavior into the Event Platform core.
-
-## 10. Release status
-
-Current published production release: **v1.2.0**
-
-Floorball monitoring has been implemented and successfully validated during two real-world matches.
-
-No new production release has yet been published for the floorball capability.
-
-A first Floorball release may be prepared based on the verified implementation, subject to explicit release approval.
+Those later capabilities, current release status and remaining
+notification-delivery questions are maintained outside this historical
+design record.
