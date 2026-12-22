@@ -284,33 +284,37 @@ was implemented during the December notification investigation.
 
 ## 8. Documentation checkpoint
 
-Documentation reconciliation began on 22 December 2026.
+Documentation reconciliation was completed on 22 December 2026.
 
-This file now restores the missing handover section for the
-notification incidents and removes duplicated metadata.
+Updated current documentation:
 
-README.md, docs/ARCHITECTURE.md and docs/backlog.md require
-separate reconciliation against the current verified status.
-docs/decisions.md should change only if a new decision is made.
+- PROJECT_CONTEXT.md was restored as a complete handover.
+- docs/backlog.md was reduced to current priorities while retaining
+  incidents, open ideas and relevant historical context.
+- README.md was reconciled with current operational status.
+- docs/ARCHITECTURE.md was reconciled with the implemented
+  architecture and known limitations.
+- docs/decisions.md was reviewed; no new decision was made.
+- docs/ways-of-working.md was reviewed and remains current.
+- Historical design documents were explicitly marked as historical
+  records and redirected to current documentation.
+
+No production code, scheduling, state or notification behavior was
+changed during this documentation work.
 
 The permanent ChatGPT Project Source currently cannot be reliably
 replaced from this Work interface. The current GitHub version must
 therefore be attached or pasted at the start of a new development
 session until a supported update path is available.
 
-Do not claim that Project Sources were refreshed unless their
-current contents have been directly confirmed.
-
-No architecture change, release publication, state reset or
-historical notification replay was performed during this session.
+Do not claim that Project Sources were refreshed unless their current
+contents have been directly confirmed.
 
 ## 9. Next session
 
-Complete the documentation reconciliation before starting a new
-production change.
+Recommended technical goal:
 
-After reconciliation, the recommended technical goal is to
-determine whether ntfy offers authoritative server-side message or
+Determine whether ntfy offers authoritative server-side message or
 delivery evidence that can be correlated with a returned message ID.
 
 For any future reported missing notification, retain:
