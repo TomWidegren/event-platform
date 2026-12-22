@@ -99,12 +99,13 @@ The three incidents may share a cause, but this is not established.
 
 ### Next steps
 
-- [ ] Determine whether ntfy provides authoritative server-side
-      message or delivery evidence that can be correlated with a
-      returned message ID.
-- [ ] For every future reported missing notification, retain the
-      GitHub Actions run URL, state transition, payload byte count,
-      HTTP status and ntfy message ID.
+#### Next steps
+
+- [x] Add a non-blocking read-after-write ntfy cache lookup using
+      the returned message ID.
+- [x] Verify cache confirmation behavior through the permanent
+      regression workflow.
+- [ ] Observe the cache result during the next ordinary notification.
 - [ ] Correlate the 25 October incident with its Live logs and
       state transition.
 - [ ] Compare future evidence with all three incidents before
