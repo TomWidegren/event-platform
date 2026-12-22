@@ -394,6 +394,14 @@ Empty-net goals use event type 12 and are labelled `(tom bur)`.
 - HTTP response status.
 - Returned ntfy message ID, when available.
 
+After a valid message ID is returned, it performs a non-blocking
+read-after-write lookup for that exact ID in ntfy's message cache.
+
+The result is logged as found, not found or unverified. Cache lookup
+errors do not interrupt notification publishing or state persistence.
+
+Topic names and message contents are not logged.
+
 An ntfy HTTP 200 response proves server acceptance. It does not prove
 server-side retention, delivery to subscriber devices or visibility
 in the phone app.
