@@ -718,3 +718,40 @@ Floorball Discovery successfully.
 This extends D028 to Daily.
 
 Date: 11 November 2026.
+
+## D033 – Confirm ntfy cache after successful publication
+
+Decision:
+
+After ntfy returns a valid message ID, Event Platform performs a
+non-blocking read-after-write lookup of that exact ID in the ntfy
+message cache.
+
+The result is logged as found, not found or unverified.
+
+The cache lookup must never interrupt notification publishing or
+state persistence.
+
+Reason:
+
+HTTP 200 and a returned ntfy message ID prove server acceptance, but
+do not establish whether the message can be read back from ntfy's
+cache.
+
+The additional diagnostic separates server acceptance from temporary
+server-side cache visibility without creating extra notifications or
+logging topic names or message contents.
+
+Limitation:
+
+A cache hit does not prove delivery to or visibility in a subscriber
+phone app. Cached message history is temporary and cannot recover
+older incidents after the cache retention period has expired.
+
+Verification:
+
+The permanent regression workflow verified cache hit, cache miss,
+HTTP error, network error and missing-ID behavior on 22 December
+2026.
+
+Date: 22 December 2026.
