@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "floorball": {
+    "enabled": true,
+    "activation_minutes_before": 15,
+    "active_minutes_after_start": 180
+  },
+  "golf": {
+    "enabled": false,
+    "event_windows": []
+  }
+}
