@@ -145,23 +145,24 @@ class TestFloorballLiveDispatch(unittest.TestCase):
             ],
         )
 
-    def test_golf_is_paused_when_disabled(self):
-        schedule = copy.deepcopy(self.schedule)
-        schedule["golf"]["event_windows"] = [
-            {
-                "id": "winter-test",
-                "starts_at": "2026-10-23T19:00:00",
-                "ends_at": "2026-10-23T21:00:00",
-            },
-        ]
+  def test_golf_is_paused_when_disabled(self):
+    schedule = copy.deepcopy(self.schedule)
+    schedule["floorball"]["enabled"] = False
+    schedule["golf"]["event_windows"] = [
+        {
+            "id": "winter-test",
+            "starts_at": "2026-10-23T19:00:00",
+            "ends_at": "2026-10-23T21:00:00",
+        },
+    ]
 
-        decision = self.decision(
-            self.at(2026, 10, 23, 20, 0),
-            schedule=schedule,
-        )
+    decision = self.decision(
+        self.at(2026, 10, 23, 20, 0),
+        schedule=schedule,
+    )
 
-        self.assertFalse(decision["should_dispatch"])
-
+    self.assertFalse(decision["should_dispatch"])
+      
     def test_golf_dispatches_inside_enabled_window(self):
         schedule = copy.deepcopy(self.schedule)
         schedule["floorball"]["enabled"] = False
