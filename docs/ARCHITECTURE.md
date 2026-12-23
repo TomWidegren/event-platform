@@ -48,6 +48,10 @@ replace the current handover or the backlog.
 
 ## High-level flow
 
+External cron-job.org trigger
+    -> lightweight Live dispatch decision
+    -> heavy Live monitoring when an event window is active
+
     Watch configuration or match registry
         -> connector selection
         -> external data acquisition
@@ -301,6 +305,33 @@ Watches.
 
 It does not modify its inputs and prevents duplicate Watch IDs.
 
+## Lightweight Live dispatch
+
+Implementation:
+
+    live_dispatch.py
+    event_platform_live_dispatch.py
+    live_dispatch_schedule.json
+    .github/workflows/live-dispatch.yml
+
+cron-job.org dispatches the lightweight workflow every five minutes.
+
+The dispatcher reads the persistent Floorball match registry and the
+explicit Live dispatch schedule. It does not install dependencies or
+Chromium, acquire source data, publish notifications, modify state or
+perform Git persistence.
+
+For Floorball, a match is active from 15 minutes before scheduled
+start until three hours after scheduled start. Completed, cancelled
+and postponed matches are excluded.
+
+Golf event windows are supported by the schedule file but are
+currently disabled until a future competition is configured.
+
+When one or more event windows are active, the dispatcher starts the
+existing heavy Live workflow through GitHub workflow_dispatch.
+
+
 ## Monitoring engines
 
 ### Generic watcher
@@ -480,9 +511,13 @@ Responsibilities:
 3. Run Floorball Discovery.
 4. Persist registry changes when required.
 
-### Live workflow
+### Live workflows
 
-File:
+Lightweight dispatch workflow:
+
+    .github/workflows/live-dispatch.yml
+
+Heavy monitoring workflow:
 
     .github/workflows/live.yml
 
@@ -490,15 +525,11 @@ Production entry point:
 
     event_platform_live.py
 
-Documented external schedule:
+cron-job.org dispatches the lightweight workflow every five minutes
+from 06:00 to 23:55 Europe/Stockholm.
 
-    */5 6-23 * * *
-
-This runs every five minutes from 06:00 to 23:55
-Europe/Stockholm.
-
-Live processes configured golf Watches and dynamically selected
-Floorball Watches.
+The heavy Live workflow runs only when the dispatcher identifies an
+active Floorball or configured Golf event window.
 
 ### Concurrency
 
@@ -515,15 +546,16 @@ protection.
 
 ### Runtime dependencies
 
-Daily and Live use:
+Daily and heavy Live use:
 
 - Python 3.11.
 - Project Python requirements.
 - Playwright.
 - Chromium.
 
-Chromium is installed without the full operating-system dependency
-set, avoiding the earlier installation stall.
+The lightweight Live dispatcher uses only the checked-out repository
+and Python standard library. It does not install project dependencies
+or Chromium.
 
 ## Testing and verification
 
@@ -547,7 +579,7 @@ Coverage includes:
 
 The latest documented result after iBIS v2 integration is:
 
-- 112 Floorball tests passed.
+- 122 Floorball tests passed.
 - Golf regression checks passed.
 
 Automated tests do not establish end-to-end notification visibility.
