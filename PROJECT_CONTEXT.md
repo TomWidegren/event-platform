@@ -1,10 +1,11 @@
 # Event Platform – Project Context
 
-**Last updated:** 22 December 2026
-**Last development checkpoint:** 22 December 2026
+**Last updated:** 23 December 2026
+**Last development checkpoint:** 23 December 2026
 **Last documented published release:** v1.2.0
-**Current focus:** Reconcile repository documentation, then investigate
-ntfy message visibility after server acceptance
+**Current focus:** Evaluate safe reduction of unnecessary Live workflow
+starts; notification cache observation awaits the next ordinary
+notification.
 
 ## 1. Purpose and source of truth
 
@@ -280,15 +281,20 @@ Do not reactivate this match or recreate its baseline.
 
 The backlog includes:
 
-- Reduce unnecessary Live workflow starts using event schedules,
-  while preserving golf monitoring and reliable match activation.
-- Inventory redundant historical workflows.
+- Evaluate safe reduction of unnecessary Live workflow starts using
+  event schedules, while preserving golf monitoring and reliable
+  match activation.
+- Workflow consolidation was completed on 23 December 2026.
+  Historical baseline, standalone iBIS diagnostic and individual
+  Floorball test-wrapper workflows were removed. The permanent
+  regression workflow remains.
 - Review overlapping tests while preserving useful coverage.
 - Review obsolete manual Watches and unused modules.
 - Reconcile historical design documentation where necessary.
 
-No scheduling optimization, test cleanup or production code change
-was implemented during the December notification investigation.
+Workflow cleanup was completed on 23 December 2026. Regression run
+#14 passed after the removal. No production code, scheduling, state
+or notification behavior was changed.
 
 ## 8. Documentation checkpoint
 
@@ -306,6 +312,9 @@ Updated current documentation:
 - docs/ways-of-working.md was reviewed and remains current.
 - Historical design documents were explicitly marked as historical
   records and redirected to current documentation.
+- Historical workflow consolidation was completed on 23 December
+  2026. `daily.yml`, `live.yml`, `test-regression.yml` and the
+  read-only `floorball-daily-discovery.yml` were retained.
 
 No production code, scheduling, state or notification behavior was
 changed during this documentation work.
