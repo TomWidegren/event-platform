@@ -29,6 +29,8 @@ Implemented capabilities:
 - Coordinated final-state and match-completion persistence.
 - Shared iBIS v2 authentication and signed requests.
 - ntfy publishing receipt diagnostics.
+- Lightweight event-gated Live dispatch that starts full Live
+  monitoring only within active Floorball or configured Golf windows.
 
 Production schedules were last confirmed enabled after scheduler
 credential maintenance on 30 November 2026.
@@ -131,20 +133,28 @@ Responsibilities:
 3. Run Floorball Discovery.
 4. Persist registry changes when required.
 
-### Live
+### Live dispatch
 
-Workflow: `.github/workflows/live.yml`  
-Entry point: `event_platform_live.py`
+cron-job.org dispatches `.github/workflows/live-dispatch.yml` every
+five minutes from 06:00 to 23:55.
 
-Documented schedule: every five minutes from 06:00 to 23:55.
+The lightweight dispatcher reads `match_registry.json` and
+`live_dispatch_schedule.json`.
 
-    */5 6-23 * * *
+When no event window is active, it ends without external source
+requests, ntfy publishing, state persistence, dependency installation
+or Chromium installation.
 
-Live processes configured GolfBox and Tournytt Watches plus
-dynamically selected Floorball matches.
+When a window is active, it dispatches
+`.github/workflows/live.yml`, whose entry point is
+`event_platform_live.py`.
 
-Participating workflows use the `event-platform-state` concurrency
-group with `cancel-in-progress: false`.
+Floorball is active from 15 minutes before scheduled start until
+three hours after scheduled start. Completed, cancelled and
+postponed matches are excluded.
+
+Golf event windows are supported but currently disabled until a
+future competition is configured.
 
 ## Persistent data
 
@@ -196,7 +206,7 @@ It runs golf regression checks and discovers
 
 The latest documented result after iBIS v2 integration is:
 
-- 112 Floorball tests passed.
+- 122 Floorball tests passed.
 - Golf regression checks passed.
 
 Historical diagnostics and workflow-cleanup candidates are tracked in
