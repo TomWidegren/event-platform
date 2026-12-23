@@ -755,3 +755,54 @@ HTTP error, network error and missing-ID behavior on 22 December
 2026.
 
 Date: 22 December 2026.
+
+## D034 – Gate Live monitoring through event windows
+
+Decision:
+
+cron-job.org continues to dispatch every five minutes, but it now
+starts the lightweight `live-dispatch.yml` workflow rather than the
+heavy `live.yml` workflow directly.
+
+The dispatcher reads `match_registry.json` and
+`live_dispatch_schedule.json`.
+
+For Floorball, it dispatches Live only from 15 minutes before
+scheduled start until three hours after scheduled start. Completed,
+cancelled and postponed matches are excluded.
+
+Golf event windows are supported by the schedule file, but are
+currently disabled until an explicit future golf event is configured.
+
+The dispatcher performs no external source acquisition, notification
+publishing or state persistence. When no event window is active,
+`live.yml` is not started.
+
+Reason:
+
+The former continuous Live schedule started the full GitHub Actions
+environment, Chromium installation and external connector work every
+five minutes even when no event could be monitored.
+
+The lightweight gate preserves the existing external scheduler and
+allows arbitrary Floorball event windows without introducing
+cron-job.org API management or additional external credentials.
+
+Limitation:
+
+An unresolved match is not dispatched after its normal event window
+has ended. Daily source reconciliation for delayed outcomes,
+including WO, remains separate future work.
+
+Verification:
+
+- 122 Floorball regression tests passed on 23 December 2026.
+- A manual no-event dispatcher run returned
+  `should_dispatch=false` and did not start Live.
+- A controlled manual dispatch successfully started `live.yml` using
+  the workflow `GITHUB_TOKEN`.
+- cron-job.org was updated to dispatch `live-dispatch.yml`; its first
+  external dispatch returned HTTP 204 and the corresponding
+  dispatcher run correctly skipped Live.
+
+Date: 23 December 2026.
