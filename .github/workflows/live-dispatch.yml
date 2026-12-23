@@ -2,6 +2,12 @@ name: Event Platform - Live Dispatch
 
 on:
   workflow_dispatch:
+    inputs:
+      force_dispatch:
+        description: "Start Live monitoring regardless of the decision"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   actions: write
@@ -26,7 +32,9 @@ jobs:
             | tee -a "$GITHUB_OUTPUT"
 
       - name: Dispatch Live monitoring
-        if: steps.decision.outputs.should_dispatch == 'true'
+        if: >-
+          steps.decision.outputs.should_dispatch == 'true'
+          || inputs.force_dispatch == true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
