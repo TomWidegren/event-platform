@@ -50,9 +50,8 @@ replace the current handover or the backlog.
 
 External cron-job.org trigger
     -> lightweight Live dispatch decision
-    -> heavy Live monitoring when an event window is active
-
-    Watch configuration or match registry
+    -> when an event window is active:
+        -> Watch configuration or match registry
         -> connector selection
         -> external data acquisition
         -> normalized snapshot
@@ -576,8 +575,9 @@ Coverage includes:
 - Live integration.
 - Git persistence.
 - Atomic final-state and completion persistence.
+- Live dispatch-window decisions for Floorball and future Golf events.
 
-The latest documented result after iBIS v2 integration is:
+The latest documented regression result is:
 
 - 122 Floorball tests passed.
 - Golf regression checks passed.
