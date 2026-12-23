@@ -263,23 +263,49 @@ Never store token values in repository documentation.
 
 ### Reduce unnecessary Live workflow executions
 
-**Status: Idea. No design or implementation has been selected.**
+**Status: Phase 1 implemented and production-dispatch verified
+23 December 2026.**
 
-Live currently starts a GitHub Actions workflow every five minutes
-during its configured daily window, even when no event needs
-frequent monitoring.
+The former external five-minute scheduler still runs, but it now
+dispatches the lightweight `live-dispatch.yml` workflow.
 
-Evaluate whether known match schedules and other Live needs can
-reduce unnecessary workflow starts while preserving:
+The dispatcher reads `match_registry.json` and
+`live_dispatch_schedule.json`. It starts the heavy `live.yml`
+workflow only when an event window is active.
 
-- Monitoring activation 15 minutes before match start.
-- Delayed matches and changed start times.
-- Multiple simultaneous matches.
-- Existing golf monitoring.
-- Reliable Discovery and activation of upcoming events.
+Implemented Floorball window:
 
-- [ ] Measure actual workflow volume and runtime saved before
-      selecting an approach.
+- Start: 15 minutes before scheduled match start.
+- End: three hours after scheduled match start.
+- Excludes completed, cancelled and postponed matches.
+- Supports multiple simultaneous matches.
+
+Golf windows are represented in `live_dispatch_schedule.json` but
+are currently disabled until a future golf event is configured.
+
+Verified:
+
+- 122 Floorball regression tests passed.
+- A no-event dispatcher run completed without starting Live.
+- A controlled dispatcher run successfully started Live using the
+  workflow token.
+- The external cron-job.org dispatch was updated successfully.
+  Its first production dispatch returned HTTP 204 and the
+  corresponding dispatcher run skipped Live when no event was active.
+
+Remaining:
+
+- [ ] Add Daily source reconciliation for unresolved Floorball
+      outcomes, including delayed WO registration.
+- [ ] Define whether a delayed final WO outcome should notify.
+- [ ] Configure and verify Golf event windows before re-enabling
+      Golf Live monitoring.
+- [ ] Review measured resource reduction after a representative
+      period of normal use.
+
+The lightweight dispatcher still runs every five minutes. It does
+not install dependencies, Chromium or access sport sources, ntfy,
+state or Git persistence when no event window is active.
 
 ### Workflow consolidation
 
