@@ -283,31 +283,31 @@ reduce unnecessary workflow starts while preserving:
 
 ### Workflow consolidation
 
-**Status: Inventory completed 4 December 2026. No deletion made.**
+**Status: Completed 23 December 2026.**
 
-Retain:
+Retained:
 
-- daily.yml: production Daily workflow.
-- live.yml: production Live workflow.
-- test-regression.yml: permanent consolidated regression suite.
-- floorball-daily-discovery.yml: read-only real-data Discovery
-  diagnostic.
+- `daily.yml`: production Daily workflow.
+- `live.yml`: production Live workflow.
+- `test-regression.yml`: permanent consolidated regression suite.
+- `floorball-daily-discovery.yml`: read-only real-data Discovery diagnostic.
 
-Optional:
+Removed:
 
-- test-floorball-live-selection.yml: retain only if its manual
-  operational view remains useful.
+- Historical baseline tooling.
+- The standalone iBIS v2 diagnostic.
+- Individual Floorball test-wrapper workflows now covered by
+  `test-regression.yml`.
 
-Historical, duplicated or superseded workflow candidates include
-individual Floorball test wrappers, retired iBIS diagnostics,
-historical baseline tooling and standalone Discovery workflows.
+Verification:
 
-Before removal:
+- `Test Event Platform Regression` run #14 succeeded on
+  23 December 2026 after the removal.
+- Both the general regression step and Floorball regression step
+  passed.
 
-- [ ] Verify the exact workflow list in the deletion commit.
-- [ ] Preserve every useful Python regression test.
-- [ ] Run test-regression.yml after the removal.
-- [ ] Verify Daily and Live remain unaffected.
+The retained regression workflow continues to discover
+`tests/test_floorball_*.py`.
 
 ### Modules and configuration
 
